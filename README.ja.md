@@ -187,7 +187,7 @@ src/
 public/assets/     テクスチャとアトラス、モデル、KTX2 トランスコーダー、音声
 pipeline/          オフラインのアセットツール（Blender、Node、Python）
 scripts/           テクスチャ取得、性能計測とキャプチャ
-deploy/            Docker + Caddy によるデプロイ
+deploy/            リリーススクリプトと Caddy のサイト設定
 ```
 
 ## クレジット

@@ -191,7 +191,7 @@ src/
 public/assets/     textures and atlases, models, KTX2 transcoder, audio
 pipeline/          offline asset tools (Blender, Node, Python)
 scripts/           texture fetch, perf and capture harnesses
-deploy/            Docker + Caddy deployment
+deploy/            release script and Caddy site block
 ```
 
 ## Made with Claude Code

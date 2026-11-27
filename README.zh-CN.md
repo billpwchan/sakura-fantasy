@@ -187,7 +187,7 @@ src/
 public/assets/     贴图与图集、模型、KTX2 转码器、音频
 pipeline/          离线资源工具（Blender、Node、Python）
 scripts/           贴图下载、性能与截图脚本
-deploy/            Docker + Caddy 部署
+deploy/            发布脚本与 Caddy 站点配置
 ```
 
 ## 致谢

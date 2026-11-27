@@ -1,5 +1,46 @@
-# Sakura Fantasy owns only this hostname and this fragment.
-sakura.billpwchan.art, sakura.billpwchan.art {
+# Sakura Fantasy owns only this hostname and this fragment. Served by the shared gateway from /srv/sites/sakura-fantasy (a release swaps the `current` symlink).
+sakura.billpwchan.art, sakura.52-198-144-26.sslip.io {
+	root * /srv/sites/sakura-fantasy/current
 	encode zstd gzip
-	reverse_proxy sakura-fantasy:8080
+	# One JSON line per page view, so visits can be counted by the ?ref= in the uri. Addresses are dropped:
+	# the peer, client and forwarded IPs and the headers that carry them never reach the log.
+	log sakura-fantasy {
+		output stdout
+		format filter {
+			wrap json
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			request>headers>Cf-Connecting-Ip delete
+			request>headers>Cf-Connecting-Ipv6 delete
+			request>headers>Cf-Pseudo-Ipv4 delete
+			request>headers>True-Client-Ip delete
+			request>headers>X-Forwarded-For delete
+			request>headers>X-Real-Ip delete
+			request>headers>Forwarded delete
+			request>headers>Cookie delete
+			request>tls delete
+			resp_headers delete
+		}
+	}
+	@notpage not path / /index.html
+	log_skip @notpage
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options SAMEORIGIN
+	}
+	# Vite fingerprints the bundles; textures and recordings keep their names, so they get a week
+	@hashed path_regexp hashed ^/assets/[^/]+-[A-Za-z0-9_-]{8}\.(js|css)$
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	@tex path /assets/tex/* /assets/audio/*.mp3
+	header @tex Cache-Control "public, max-age=604800"
+	@html path / /index.html
+	header @html Cache-Control "no-cache"
+	handle /healthz {
+		respond "ok" 200
+	}
+	handle {
+		file_server
+	}
 }
