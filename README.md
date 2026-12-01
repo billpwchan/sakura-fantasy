@@ -167,6 +167,7 @@ For example, [autumn dusk at the bridge](https://sakura.billpwchan.art/?z=-660&s
 | Document | What it covers |
 |---|---|
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The renderer and passes, the frame, the governor, world generation, vegetation and level of detail, the boat and people, night, the journey and camera, loading tiers. |
+| [docs/STORY.md](docs/STORY.md) | How this and three other worlds were built over one weekend from 59 plain-language messages, and the lessons that made them look real: scanned assets, references, headed measurement, render scale. |
 | [docs/SOUND.md](docs/SOUND.md) | The score: modes, koto gestures, ma and jo-ha-kyū, how each instrument was made from free recordings, and how the mix was measured. |
 | [pipeline/](pipeline) | The offline tools that made the assets: Blender scripts for the plant atlases, people, boat and props, and the audio build. |
 
@@ -196,7 +197,7 @@ deploy/            release script and Caddy site block
 
 ## Made with Claude Code
 
-Built with [Claude Code](https://claude.com/claude-code). I set the direction and reviewed every pass from screenshots and real-GPU frame timings; the model wrote the code, the shaders, the Blender asset scripts and the audio build.
+Built with [Claude Code](https://claude.com/claude-code). I set the direction and reviewed every pass from screenshots and real-GPU frame timings; the model wrote the code, the shaders, the Blender asset scripts and the audio build. The whole weekend is written up in [docs/STORY.md](docs/STORY.md).
 
 ## More scenes
 
