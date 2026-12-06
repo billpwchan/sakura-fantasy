@@ -72,7 +72,7 @@
 
 それぞれの場所に着くと、その場所と季節にふさわしい古典の俳句が章の扉として開く。
 
-このうち 13 の場面は **[4K 壁紙](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-4k)**（3840×2160、レンダラーからそのまま）として無料でダウンロードできる。
+このうち 13 の場面は **[4K 壁紙](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-4k)**（3840×2160、レンダラーからそのまま）として無料でダウンロードできる。冬の 10 枚は **[こちら](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-winter)**。
 
 ## 中身
 
