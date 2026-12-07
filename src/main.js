@@ -27,8 +27,9 @@ import { Sound } from './audio/sound.js';
 
 const params = new URLSearchParams(location.search);
 const dbg = params.get('dbg') || '';
-// any scene set in the URL goes straight in, without the loader and the opening
-const direct = params.size > 0 && !params.has('intro');
+// any scene set in the URL goes straight in, without the loader and the opening; a campaign tag (ref, utm_*) is not a
+// scene, and a visitor arriving through one should get the opening and its sound like anyone else
+const direct = !params.has('intro') && [...params.keys()].some((k) => k !== 'ref' && !k.startsWith('utm_'));
 
 // Linking ~100 programs inside the first frame froze the loader for seconds (15 s and more on Windows/ANGLE in the
 // field). compileAsync links them in parallel off the main thread instead. Programs are keyed by light count, and
