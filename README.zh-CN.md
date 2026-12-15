@@ -72,7 +72,7 @@
 
 每到一处，都会展开一张章节卡，上面是一首为此地、此季挑选的古典俳句。
 
-其中 13 个场景可以免费下载 **[4K 壁纸](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-4k)**（3840×2160，渲染器直出），另有十张 **[冬天的](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-winter)**。
+其中 13 个场景可以免费下载 **[4K 壁纸](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-4k)**（3840×2160，渲染器直出），另有十张 **[冬天的](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-winter)**，和十一张 **[从四季录像里挑的](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-seasons)**，其中两组是同一个镜头隔了一季。
 
 ## 里面有什么
 
