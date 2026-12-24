@@ -23,6 +23,7 @@ const WEATHER_BTN = [['clear', '晴', 'Clear'], ['mist', '霧', 'Mist'], ['rain'
 const CAM_BTN = [['follow', '随', 'Follow'], ['seat', '座', 'Passenger'], ['cinema', '映', 'Cinematic']];
 const REPO = 'https://github.com/billpwchan/sakura-fantasy';
 const SITE = 'sakura.billpwchan.art';
+const WORLDS = 'https://billpwchan.art/?ref=w-sakura'; // where the other places like this one are
 
 // washi fibre, drawn once as an SVG noise tile
 const FIBRE = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.012' numOctaves='3' seed='4' result='c'/><feTurbulence type='fractalNoise' baseFrequency='0.55 0.11' numOctaves='2' seed='9' result='h'/><feComposite in='h' in2='c' operator='arithmetic' k2='0.35' k3='0.65'/><feColorMatrix values='0 0 0 0 0.6  0 0 0 0 0.54  0 0 0 0 0.46  0 0 0 0.32 0'/></filter><rect width='100%' height='100%' filter='url(#f)'/></svg>`)}")`;
@@ -83,8 +84,7 @@ export class UI {
     foot.appendChild(this.go);
     stage.appendChild(foot);
     L.appendChild(stage);
-    L.appendChild($('a', 'src', `<span class="star">☆</span>Open source on GitHub`));
-    Object.assign(L.lastChild, { href: REPO, target: '_blank', rel: 'noopener' });
+    L.appendChild($('div', 'src', `<a href="${REPO}" target="_blank" rel="noopener"><span class="star">☆</span>Open source on GitHub</a><a href="${WORLDS}" target="_blank" rel="noopener">Other worlds</a>`));
     for (let i = 0; i < 14; i++) {
       const p = $('div', 'petal');
       p.style.left = `${10 + Math.random() * 100}vw`;
@@ -237,7 +237,7 @@ export class UI {
       <div class="kana">${chars(place.kana, 0.9, 0.04)}</div>
       <div class="num">${chars('第' + NUM[idx] + '景', 0.6, 0.08)}</div>
       <div class="haiku">${h.jp.map((l, i) => `<div class="line">${chars(l, 1.7 + i * 0.75, 0.07)}</div>`).join('')}<div class="poet"><div class="who">${chars(poet.jp, 4.0, 0.1)}</div><div class="seal" style="animation-delay:4.5s">${poet.seal}</div></div></div></div>
-      <div class="en"><div class="place mask" style="animation-delay:1.2s">${place.en}</div><div class="verse mask" style="animation-delay:3.4s">${h.en.join('<br>')}</div><div class="by mask" style="animation-delay:4.6s">— ${poet.en}</div>${place.id === 'lake' ? `<a class="src mask" href="${REPO}" target="_blank" rel="noopener" style="animation-delay:5.6s"><span class="star">☆</span>The river is open source — GitHub</a>` : ''}</div>`;
+      <div class="en"><div class="place mask" style="animation-delay:1.2s">${place.en}</div><div class="verse mask" style="animation-delay:3.4s">${h.en.join('<br>')}</div><div class="by mask" style="animation-delay:4.6s">— ${poet.en}</div>${place.id === 'lake' ? `<a class="src mask" href="${REPO}" target="_blank" rel="noopener" style="animation-delay:5.6s"><span class="star">☆</span>The river is open source — GitHub</a><a class="src mask" href="${WORLDS}" target="_blank" rel="noopener" style="animation-delay:6.4s">Other worlds</a>` : ''}</div>`;
     this.root.appendChild(c);
     this.card = c;
     this.scrimR.classList.add('on');

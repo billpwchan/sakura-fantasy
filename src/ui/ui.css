@@ -95,8 +95,10 @@ button:focus-visible { outline: 1px solid var(--paper-dim); outline-offset: 4px;
 @keyframes stageOut { 0% { transform: none; } 30% { opacity: 1; } 100% { transform: scale(2.4); opacity: 0; filter: blur(8px); } }
 #load.done { display: none; }
 /* one quiet line at the foot of the page while the brush draws: where the river comes from */
-#load .src { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-family: var(--en); font-style: italic; font-size: 13px; letter-spacing: 0.32em; margin-right: -0.32em; text-transform: uppercase; color: var(--paper-faint); text-decoration: none; white-space: nowrap; opacity: 0; animation: srcIn 2s ease 1.6s forwards; transition: color 0.4s; }
-#load .src:hover, #load .src:focus-visible { color: var(--paper); }
+#load .src { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-family: var(--en); font-style: italic; font-size: 13px; letter-spacing: 0.32em; margin-right: -0.32em; text-transform: uppercase; color: var(--paper-faint); white-space: nowrap; opacity: 0; animation: srcIn 2s ease 1.6s forwards; }
+#load .src a { color: inherit; text-decoration: none; transition: color 0.4s; }
+#load .src a + a { margin-left: 2.6em; }
+#load .src a:hover, #load .src a:focus-visible { color: var(--paper); }
 #load .src .star, .chapter .src .star { font-style: normal; letter-spacing: 0; margin-right: 0.7em; color: var(--shu); }
 #load.reveal .src { animation: none; opacity: 0; transition: opacity 0.6s; }
 @keyframes srcIn { to { opacity: 1; } }
@@ -345,3 +347,5 @@ button:focus-visible { outline: 1px solid var(--paper-dim); outline-offset: 4px;
 @media (max-height: 480px) {
   #load .src { bottom: max(6px, env(safe-area-inset-bottom)); font-size: 11px; }
 }
+/* a narrow screen has no room for both links on one line */
+@media (max-width: 560px) and (orientation: portrait) { #load .src a { display: block; text-align: center; } #load .src a + a { margin: 10px 0 0; } }
