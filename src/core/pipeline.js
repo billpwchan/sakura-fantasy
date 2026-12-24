@@ -36,7 +36,14 @@ export class Pipeline {
       uniforms: { tColor: { value: null }, tDepth: { value: null } },
       vertexShader: `varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
       fragmentShader: `precision highp float; uniform sampler2D tColor, tDepth; varying vec2 vUv;
-        void main(){ gl_FragColor = texture2D(tColor, vUv); gl_FragDepth = texture2D(tDepth, vUv).x; }`,
+        void main(){
+          vec4 c = texture2D(tColor, vUv);
+          // now and then a surface seen exactly edge-on shades to an undefined pixel; the sun shafts drew it out into a
+          // black bar across the picture
+          c.rgb = (any(isnan(c.rgb)) || any(isinf(c.rgb))) ? vec3(0.0) : clamp(c.rgb, 0.0, 6e4);
+          gl_FragColor = c;
+          gl_FragDepth = texture2D(tDepth, vUv).x;
+        }`,
       depthTest: true,
       depthWrite: true,
       depthFunc: THREE.AlwaysDepth,

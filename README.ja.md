@@ -156,6 +156,13 @@ URL にパラメータを付けると、オープニングを飛ばして好き�
 そのあと初日の出を迎える。[ほかの日に聞くならこちら](https://sakura.billpwchan.art/?joya)。終わりの三打から聞くなら
 [`?joya=106`](https://sakura.billpwchan.art/?joya=106)。
 
+<table>
+<tr>
+<td width="50%"><img src="docs/media/joya-bell.jpg" alt="雪の夜、五重塔のそばの鐘楼に灯がともり、舟は暗い川に止まっている"></td>
+<td width="50%"><img src="docs/media/joya-dawn.jpg" alt="初日が山の端から差し、舟は雪の里の前を離れてゆく"></td>
+</tr>
+</table>
+
 ## つくりかた
 
 <p align="center"><img src="docs/media/pipeline.jpg" width="100%" alt="スキャンした桜ともみじをアトラスに焼き、シーンに置いたところ"></p>

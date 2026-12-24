@@ -92,7 +92,7 @@ export class Post {
         float r = length(dv);
         vec3 c = texture2D(tScene, vUv).rgb;
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-        gl_FragColor = vec4(c * sky * smoothstep(0.55, 0.0, r) / (1.0 + l * 0.15), 1.0);
+        gl_FragColor = vec4(sky > 0.5 ? c * smoothstep(0.55, 0.0, r) / (1.0 + l * 0.15) : vec3(0.0), 1.0);
       }`,
       { tScene: { value: null }, tDepth: { value: null }, uSun: { value: new THREE.Vector2() }, uAspect: { value: 1 }, cameraNear: { value: 0.1 }, cameraFar: { value: 1 } }
     );

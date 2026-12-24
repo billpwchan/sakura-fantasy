@@ -156,6 +156,13 @@ npm run dev          # http://127.0.0.1:5190
 最后一下落在零点之后，接着是新年的第一次日出。[平时也能听](https://sakura.billpwchan.art/?joya)，想直接听最后几下就用
 [`?joya=106`](https://sakura.billpwchan.art/?joya=106)。
 
+<table>
+<tr>
+<td width="50%"><img src="docs/media/joya-bell.jpg" alt="雪夜，塔旁的钟楼亮着灯，小舟停在暗下来的河上"></td>
+<td width="50%"><img src="docs/media/joya-dawn.jpg" alt="新年第一缕阳光越过山脊，小舟从积雪的村前出发"></td>
+</tr>
+</table>
+
 ## 制作方式
 
 <p align="center"><img src="docs/media/pipeline.jpg" width="100%" alt="扫描得到的樱花与红叶烘焙成图集，以及它们在场景中的样子"></p>

@@ -165,6 +165,13 @@ bell. It is struck 108 times, as temples in Japan do that night, and the last st
 the first sunrise of the year. [Hear it on any other day](https://sakura.billpwchan.art/?joya), or start near the end
 with [`?joya=106`](https://sakura.billpwchan.art/?joya=106).
 
+<table>
+<tr>
+<td width="50%"><img src="docs/media/joya-bell.jpg" alt="Night, snow and a lit belfry beside the pagoda; the boat is moored on the dark river"></td>
+<td width="50%"><img src="docs/media/joya-dawn.jpg" alt="The first sun of the year comes over the mountain and the boat sets off past the snowy village"></td>
+</tr>
+</table>
+
 ## How it's made
 
 <p align="center"><img src="docs/media/pipeline.jpg" width="100%" alt="Scanned blossom and maple leaves baked into atlases, and the same leaves in the scene"></p>
