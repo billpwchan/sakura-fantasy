@@ -196,6 +196,8 @@ deploy/            发布脚本与 Caddy 站点配置
 
 本项目受 Meng To 的 *Sakura River Valley* 启发，没有使用其任何代码或资源。
 
+线上的网站会数访问次数，不用 cookie，不记编号和地址：只有设备类型、几秒后看到画面、帧率，以及打不开时的报错。你自己部署的版本什么都不发。
+
 ## 许可
 
 代码采用 [MIT 许可](LICENSE)。各项资源保留各自的许可，见 [CREDITS.md](CREDITS.md)。

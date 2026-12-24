@@ -216,6 +216,8 @@ CC BY. Every source and its author is listed in [CREDITS.md](CREDITS.md).
 
 The project was inspired by Meng To's *Sakura River Valley*. None of its code or assets are used.
 
+The hosted site counts visits without cookies, ids or addresses: device type, seconds until the scene appeared, frame rate, and the error if it failed. A copy you host sends nothing.
+
 ## Licence
 
 The code is under the [MIT licence](LICENSE). The assets keep their own licences, listed in [CREDITS.md](CREDITS.md).

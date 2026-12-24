@@ -23,7 +23,7 @@ sakura.billpwchan.art, sakura.52-198-144-26.sslip.io {
 			resp_headers delete
 		}
 	}
-	@notpage not path / /index.html
+	@notpage not path / /index.html /visit
 	log_skip @notpage
 	header {
 		X-Content-Type-Options nosniff
@@ -37,6 +37,9 @@ sakura.billpwchan.art, sakura.52-198-144-26.sslip.io {
 	header @tex Cache-Control "public, max-age=604800"
 	@html path / /index.html
 	header @html Cache-Control "no-cache"
+	handle /visit {
+		respond 204
+	}
 	handle /healthz {
 		respond "ok" 200
 	}

@@ -1,6 +1,7 @@
 // Frame orchestration: shadow -> reflection -> opaque (MSAA) -> depth/colour copy -> water + effects -> post.
 // Owns the render scale and the frame-time governor.
 import * as THREE from 'three';
+import { Rescue } from './rescue.js';
 import { Post } from './post.js';
 import { Reflection, LAYER_WATER } from '../world/water.js';
 
@@ -67,6 +68,7 @@ export class Pipeline {
     this.clock = 0;
     this._sorted = new Float32Array(90);
     this.shadowEvery = 1;
+    this.rescue = new Rescue(this, () => this.lighten());
     this.frame = 0;
     this.sunUv = new THREE.Vector2();
     this._v = new THREE.Vector3();
@@ -96,7 +98,7 @@ export class Pipeline {
   // so the scale steps down on missed frames and, after a run of clean ones, probes back up; a probe that
   // costs frames doubles the wait before the next one.
   govern(dtMs) {
-    if (this.lockScale) return;
+    if (this.lockScale || this.rescue.tick(dtMs)) return;
     this.clock += dtMs / 1000;
     // a lone long frame is a stall (a shader compiling, a texture or a world chunk uploading), not the GPU's steady
     // load: it is left out unless such frames keep coming, which is what an overloaded device looks like
@@ -166,6 +168,16 @@ export class Pipeline {
     this.probeWait = Math.min(60, this.probeWait * 2);
     this.step = 1 + (this.step - 1) * 0.5;
     this.setScale(this.preProbe);
+  }
+
+  // what a machine still short of 30 fps at the lowest scale can do without: a smaller mirror, the sun's shadows
+  // redrawn every third frame, and less multisampling
+  lighten() {
+    this.shadowEvery = 3;
+    this.reflScale = 0.3;
+    this.rtOpaque.dispose();
+    this.rtOpaque.samples = 2;
+    this.applyScale();
   }
 
   setScale(s) {

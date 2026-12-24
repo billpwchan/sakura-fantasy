@@ -24,6 +24,7 @@ import { smoothstep } from './lib/math.js';
 import { createFX } from './fx/fx.js';
 import { UI } from './ui/ui.js';
 import { Sound } from './audio/sound.js';
+import { sorry } from './core/sorry.js';
 
 const params = new URLSearchParams(location.search);
 const dbg = params.get('dbg') || '';
@@ -447,8 +448,11 @@ async function boot() {
       .then((hi) => props.userData.upgrade(hi, pipe.reflection, aniso))
       .catch((e) => console.warn('[sf] full-detail props unavailable', e));
   }
-  if (!direct) {
+  performance.mark('ready');
+  if (direct) performance.mark('in');
+  else {
     await ui.ready();
+    performance.mark('in');
     sound.start();
     ctl.sound = true;
     journey.target = journey.cruise;
@@ -458,7 +462,6 @@ async function boot() {
 }
 
 boot().catch((e) => {
-  console.error(e);
   const l = document.getElementById('load');
-  if (l) l.insertAdjacentHTML('beforeend', '<div style="position:absolute;bottom:12vh;width:100%;text-align:center;font:15px serif;letter-spacing:.2em;color:#c8a">この端末では舟を出せません · WebGL2 is required</div>');
+  if (l) l.insertAdjacentHTML('beforeend', '<div style="position:absolute;bottom:12vh;width:100%;text-align:center;padding:0 8vw;box-sizing:border-box;font:15px/1.9 serif;letter-spacing:.06em;color:#c8a">' + sorry(e) + '</div>');
 });

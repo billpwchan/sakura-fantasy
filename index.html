@@ -27,6 +27,41 @@
   /* painted before the bundle arrives; buildLoader replaces it */
   #load .boot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding-left: 0.5em; font: 800 20px 'Shippori Mincho B1', serif; letter-spacing: 0.5em; color: #f3ede2; opacity: 0.4; }
 </style>
+<script>
+/* billpwchan.art only: whether a visit reached the scene, how long that took, and how smoothly it ran. No cookie, no
+   id, no address: the server keeps a line saying "Windows, Intel, in after 9 s, 41 fps" and nothing about who. */
+(function () {
+  if (!/\.billpwchan\.art$/.test(location.hostname) || navigator.webdriver || !navigator.sendBeacon) return;
+  var err = '', sent = 0, frames = 0, from = 0, fps = '', at = function (n) { var m = performance.getEntriesByName(n)[0]; return m ? Math.round(m.startTime / 1000) : ''; };
+  var note = function (m) { if (!err && !at('ready')) err = String(m || '').slice(0, 140); };
+  var send = function (e, more) { navigator.sendBeacon('/visit?e=' + e + (more || '')); };
+  addEventListener('error', function (e) { note(e.message || (e.target && e.target.src) || 'error'); }, true);
+  addEventListener('unhandledrejection', function (e) { note((e.reason && e.reason.message) || e.reason); });
+  send('start');
+  /* frames over ten seconds in the scene, once it has had five to settle */
+  var tick = function (t) {
+    var i = performance.getEntriesByName('in')[0];
+    if (i && !document.hidden && t > i.startTime + 5000) { if (!from) from = t; else frames++; if (t - from > 10000) { fps = Math.round(frames / (t - from) * 1000); return; } }
+    if (document.hidden) from = frames = 0;
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  var gpu = function () {
+    try {
+      var c = document.querySelector('canvas'), g = c && at('ready') !== '' && c.getContext('webgl2'), x = g && g.getExtension('WEBGL_debug_renderer_info');
+      var r = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '';
+      return (/swiftshader|llvmpipe|basic render|software/i.exec(r) ? 'software' : (/nvidia|radeon|amd|intel|apple|adreno|mali|powervr|xclipse|maleoon/i.exec(r) || [navigator.gpu ? 'webgpu' : ''])[0]).toLowerCase();
+    } catch (e) { return ''; }
+  };
+  var end = function () {
+    if (sent++) return;
+    var bad = performance.getEntriesByName('failed')[0];
+    send('end', '&ready=' + at('ready') + '&in=' + at('in') + '&fps=' + fps + '&left=' + Math.round(performance.now() / 1000) + '&gpu=' + gpu() + '&err=' + encodeURIComponent(bad ? String(bad.detail).slice(0, 140) : err));
+  };
+  addEventListener('visibilitychange', function () { if (document.hidden) end(); });
+  addEventListener('pagehide', end);
+})();
+</script>
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
