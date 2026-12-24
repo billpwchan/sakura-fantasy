@@ -20,8 +20,7 @@ function riverTexture() {
     data[i * 4 + 2] = r.slope;
     data[i * 4 + 3] = THREE.MathUtils.smoothstep(-z, 2060, 2160);
   }
-  const t = new THREE.DataTexture(data, n, 1, THREE.RGBAFormat, THREE.FloatType);
-  t.minFilter = t.magFilter = THREE.LinearFilter;
+  const t = new THREE.DataTexture(data, n, 1, THREE.RGBAFormat, THREE.FloatType); // read through riverRow(): many phones cannot filter 32-bit floats
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   t.needsUpdate = true;
   return t;
@@ -176,7 +175,12 @@ export function createWater(reflection) {
       ${UNIFORMS_GLSL}
       ${NOISE}
       ${ATMOS}
-      uniform sampler2D tReflect, tScene, tDepth, tRipple, tRiver;
+      uniform sampler2D tReflect, tScene, tDepth, tRipple;
+      uniform highp sampler2D tRiver;
+      vec4 riverRow(float z){
+        float n = float(textureSize(tRiver, 0).x), i = clamp(z * n - 0.5, 0.0, n - 1.0);
+        return mix(texelFetch(tRiver, ivec2(int(i), 0), 0), texelFetch(tRiver, ivec2(min(int(i) + 1, int(n) - 1), 0), 0), fract(i));
+      }
       uniform vec2 uRes, uNearFar, uZRange;
       uniform vec3 uLake;
       uniform mat4 uBoatInv;
@@ -279,7 +283,7 @@ export function createWater(reflection) {
 
         // river-aligned flow
         float zt = clamp((uZRange.x - wp.z) / (uZRange.x - uZRange.y), 0.0, 1.0);
-        vec4 rv = texture2D(tRiver, vec2(zt, 0.5));
+        vec4 rv = riverRow(zt);
         float lake = rv.w;
         vec2 flowDir = normalize(vec2(-rv.z, -1.0));
         float across = clamp((wp.x - rv.x) / max(rv.y, 1.0), -1.5, 1.5);
