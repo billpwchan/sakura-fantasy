@@ -73,7 +73,7 @@ export class UI {
   // ------------------------------------------------------------ loader
   buildLoader() {
     const L = document.getElementById('load');
-    L.innerHTML = '';
+    L.querySelector('.boot').remove();
     const stage = $('div', 'stage');
     stage.appendChild(this.ensoSvg());
     this.loadTitle = $('div', 'title', '<span>桜</span><span>幻</span><span>想</span>');

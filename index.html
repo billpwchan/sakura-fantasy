@@ -24,6 +24,13 @@
   html, body { margin: 0; height: 100%; background: #07090b; overflow: hidden; }
   canvas#c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; outline: none; }
   #load { position: fixed; inset: 0; background: #0b0a0d; z-index: 5; }
+  /* the river at dusk under the brush: whoever waits sees where they are going */
+  #load .still { position: absolute; inset: 0; overflow: hidden; }
+  #load .still img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.4s; animation: drift 60s cubic-bezier(0.2, 0.6, 0.3, 1) both; }
+  #load .still img.on { opacity: 1; }
+  #load .still::after { content: ''; position: absolute; inset: 0; background: radial-gradient(90% 80% at 50% 46%, rgba(11, 10, 13, 0.3) 0%, rgba(11, 10, 13, 0.46) 55%, rgba(6, 5, 7, 0.76) 100%); }
+  @keyframes drift { from { transform: scale(1.12); } to { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { #load .still img { animation: none; } }
   /* painted before the bundle arrives; buildLoader replaces it */
   #load .boot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding-left: 0.5em; font: 800 20px 'Shippori Mincho B1', serif; letter-spacing: 0.5em; color: #f3ede2; opacity: 0.4; }
 </style>
@@ -32,6 +39,7 @@
    id, no address: the server keeps a line saying "Windows, Intel, Germany, 40 Mbps, in after 9 s, 41 fps" and nothing about who. */
 (function () {
   if (!/\.billpwchan\.art$/.test(location.hostname) || navigator.webdriver || !navigator.sendBeacon) return;
+  performance.setResourceTimingBufferSize(3000);
   var err = '', sent = 0, frames = 0, from = 0, fps = '', at = function (n) { var m = performance.getEntriesByName(n)[0]; return m ? Math.round(m.startTime / 1000) : ''; };
   var note = function (m) { if (!err && !at('ready')) err = String(m || '').slice(0, 140); };
   var send = function (e, more) { navigator.sendBeacon('/visit?e=' + e + (more || '')); };
@@ -59,10 +67,17 @@
     performance.getEntriesByType('resource').forEach(function (r) { if (r.transferSize > 2e5) { b += r.transferSize; s = Math.min(s, r.requestStart); e = Math.max(e, r.responseEnd); } });
     return b > 4e6 ? Math.round(b * 8 / (e - s) / 1000) : '';
   };
+  /* for a visit that left before the scene came: how much had arrived, and how long nothing more had, which tells a slow line from a slow start */
+  var short = function () {
+    var b = 0, e = 0;
+    if (at('ready') !== '') return '';
+    performance.getEntriesByType('resource').forEach(function (r) { b += r.encodedBodySize; e = Math.max(e, r.responseEnd); });
+    return '&mb=' + Math.round(b / 1e6) + '&idle=' + Math.round((performance.now() - e) / 1000);
+  };
   var end = function () {
     if (sent++) return;
     var bad = performance.getEntriesByName('failed')[0];
-    send('end', '&ready=' + at('ready') + '&in=' + at('in') + '&fps=' + fps + '&left=' + Math.round(performance.now() / 1000) + '&gpu=' + gpu() + '&net=' + net() + '&err=' + encodeURIComponent(bad ? String(bad.detail).slice(0, 140) : err));
+    send('end', '&ready=' + at('ready') + '&in=' + at('in') + '&fps=' + fps + '&left=' + Math.round(performance.now() / 1000) + '&gpu=' + gpu() + '&net=' + net() + short() + '&err=' + encodeURIComponent(bad ? String(bad.detail).slice(0, 140) : err));
   };
   addEventListener('visibilitychange', function () { if (document.hidden) end(); });
   addEventListener('pagehide', end);
@@ -71,7 +86,7 @@
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
-<div id="load"><div class="boot">桜幻想</div></div>
+<div id="load"><picture class="still"><source media="(orientation: portrait)" srcset="/still-tall.webp"><img src="/still-wide.webp" alt="" fetchpriority="high" onload="this.className='on'"></picture><div class="boot">桜幻想</div></div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
