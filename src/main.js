@@ -502,7 +502,11 @@ async function boot() {
     performance.mark('in');
     sound.start();
     ctl.sound = true;
-    if (joya) { sound.vigil = sound.hush = true; joya.begin(); } else journey.target = journey.cruise;
+    if (joya) {
+      sound.vigil = sound.hush = true;
+      sound.bank.load('bonsho_1.mp3'); // a recording is fetched on first use, which would leave the first stroke silent
+      joya.begin();
+    } else journey.target = journey.cruise;
     await ui.open();
   }
 
