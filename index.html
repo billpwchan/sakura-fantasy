@@ -41,10 +41,10 @@
   if (!/\.billpwchan\.art$/.test(location.hostname) || navigator.webdriver || !navigator.sendBeacon) return;
   performance.setResourceTimingBufferSize(3000);
   var err = '', sent = 0, frames = 0, from = 0, fps = '', at = function (n) { var m = performance.getEntriesByName(n)[0]; return m ? Math.round(m.startTime / 1000) : ''; };
-  var note = function (m) { if (!err && !at('ready')) err = String(m || '').slice(0, 140); };
+  var note = function (m) { m = String(m || ''); if (!err && !at('ready') && m.indexOf('cloudflareinsights') < 0) err = m.slice(0, 140); };
   var send = function (e, more) { navigator.sendBeacon('/visit?e=' + e + (more || '')); };
   addEventListener('error', function (e) { note(e.message || (e.target && e.target.src) || 'error'); }, true);
-  addEventListener('unhandledrejection', function (e) { note((e.reason && e.reason.message) || e.reason); });
+  addEventListener('unhandledrejection', function (e) { var r = e.reason; note(r && (r.message || (r.target && (r.target.src || r.target.url || r.type)) || r)); });
   send('start');
   /* frames over ten seconds in the scene, once it has had five to settle */
   var tick = function (t) {
