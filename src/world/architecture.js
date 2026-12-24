@@ -406,7 +406,7 @@ function hall(kit, lamps) {
   lamps.push({ x: H.x - (d / 2 + 2), y: H.y + 3.5, z: H.z, r: 10, k: 1 });
 }
 
-function belfry(kit) {
+function belfry(kit, lamps) {
   const Bf = SITES.belfry;
   kit.at(Bf.x, Bf.y, Bf.z, 0);
   kit.box('stone', 0, -0.4, 0, 5.6, 1.2, 5.6, C.stone);
@@ -415,8 +415,36 @@ function belfry(kit) {
   roof(kit, 'tile', 0, 3.9, 0, { ex: 3.3, ez: 3.3, rx: 1.0, rz: 0.4, rise: 1.9, curl: 0.8, thick: 0.3 });
   kit.box('wood', 0, 3.55, 0, 3.8, 0.2, 0.25, C.woodDark);
   kit.lathe('metal', [[0, 0], [0.82, 0.02], [0.78, 0.25], [0.7, 1.0], [0.66, 1.5], [0.5, 1.75], [0.12, 1.85], [0, 1.9]], 0, 1.6, 0, C.patina, { sides: 20 });
-  // the beam that strikes it
-  kit.box('wood', 1.9, 2.3, 0, 2.4, 0.22, 0.22, C.wood);
+  // the lantern under the river eave: at night it is what shows the bell
+  kit.lathe('paint', [[0, 0], [0.24, 0.04], [0.33, 0.4], [0.24, 0.76], [0, 0.8]], -2.15, 2.55, 1.1, C.shoji, { glow: 0.9, sides: 16 });
+  kit.box('wood', -2.15, 3.46, 1.1, 0.05, 0.3, 0.05, C.black);
+  lamps.push({ x: Bf.x - 2.5, y: Bf.y + 2.7, z: Bf.z + 0.6, r: 9, k: 0.8 });
+}
+
+// the beam that strikes the bell, hung on two ropes beside it. swing(gap): how far (m) its end hangs from the bronze
+const ROPE = 1.15;
+function striker(mats) {
+  const Bf = SITES.belfry, group = new THREE.Group(), beam = new Kit(), ropes = [];
+  beam.at(0, 0, 0);
+  beam.cyl('wood', 0, -1.15, 0, 0.14, 0.14, 2.3, C.wood, { rx: Math.PI / 2, sides: 12 });
+  group.add(beam.build(mats, 'beam'));
+  for (const z of [-0.7, 0.75]) {
+    const rope = new Kit();
+    rope.at(0, 0, 0);
+    rope.cyl('wood', 0, -ROPE, 0, 0.025, 0.025, ROPE, C.woodGrey, { sides: 6 });
+    const g = rope.build(mats, 'rope');
+    g.userData.z = z;
+    ropes.push(g);
+    group.add(g);
+  }
+  group.position.set(Bf.x, Bf.y + 2.32, Bf.z);
+  group.userData.swing = (gap) => {
+    const z = -(0.74 + 1.15 + gap);
+    group.children[0].position.z = z;
+    for (const r of ropes) { r.position.set(0, ROPE, z + r.userData.z + gap - 0.34); r.rotation.x = Math.asin(Math.max(-0.9, Math.min(0.9, (gap - 0.34) / ROPE))); }
+  };
+  group.userData.swing(0.34);
+  return group;
 }
 
 function village(kit, lamps) {
@@ -673,6 +701,8 @@ export function createArchitecture(tex) {
     fn(kit, lamps);
     group.add(kit.build(mats, name));
   }
+  group.userData.striker = striker(mats);
+  group.add(group.userData.striker);
   for (const l of lamps) l.c = [1.0 * l.k * 2.2, 0.5 * l.k * 2.2, 0.18 * l.k * 2.2];
   group.userData.lamps = lamps;
   return group;

@@ -152,6 +152,10 @@ URL にパラメータを付けると、オープニングを飛ばして好き�
 
 たとえば：[秋の夕暮れの太鼓橋](https://sakura.billpwchan.art/?z=-660&s=2&h=17.2)、[冬の夜の里](https://sakura.billpwchan.art/?z=-860&s=3&h=21)。
 
+**除夜の鐘。** 大晦日の夜十時半から（見る人の時計で）、舟は里の鐘楼の前に着く。鐘は百八つ、最後の一打は年が明けてから。
+そのあと初日の出を迎える。[ほかの日に聞くならこちら](https://sakura.billpwchan.art/?joya)。終わりの三打から聞くなら
+[`?joya=106`](https://sakura.billpwchan.art/?joya=106)。
+
 ## つくりかた
 
 <p align="center"><img src="docs/media/pipeline.jpg" width="100%" alt="スキャンした桜ともみじをアトラスに焼き、シーンに置いたところ"></p>

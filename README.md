@@ -160,6 +160,11 @@ Any scene can be opened straight from the URL, skipping the opening:
 For example, [autumn dusk at the bridge](https://sakura.billpwchan.art/?z=-660&s=2&h=17.2) or
 [a winter night in the village](https://sakura.billpwchan.art/?z=-860&s=3&h=21).
 
+**New Year's Eve.** On 31 December, from half past ten at night by your own clock, the journey opens on the village
+bell. It is struck 108 times, as temples in Japan do that night, and the last stroke falls after midnight; then comes
+the first sunrise of the year. [Hear it on any other day](https://sakura.billpwchan.art/?joya), or start near the end
+with [`?joya=106`](https://sakura.billpwchan.art/?joya=106).
+
 ## How it's made
 
 <p align="center"><img src="docs/media/pipeline.jpg" width="100%" alt="Scanned blossom and maple leaves baked into atlases, and the same leaves in the scene"></p>
@@ -191,7 +196,7 @@ src/
 └── ui/            loader, title, chapter cards, dock, About, photo mode
 public/assets/     textures and atlases, models, KTX2 transcoder, audio
 pipeline/          offline asset tools (Blender, Node, Python)
-scripts/           texture fetch, perf and capture harnesses
+scripts/           texture fetch, perf and capture harnesses, compression for the live site
 deploy/            release script and Caddy site block
 ```
 

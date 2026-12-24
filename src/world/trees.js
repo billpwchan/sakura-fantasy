@@ -1031,9 +1031,14 @@ function farMaterial(key, colors, presenceWinter, nearFade = false, clumps = fal
           float hv = fract(vSeedF * 7.31);
           vec3 tint = hv < 0.35 ? vec3(0.78, 0.88, 1.0) : hv > 0.72 ? vec3(1.16, 1.12, 0.76) : vec3(1.0);
           diffuseColor.rgb *= mix(vec3(1.0), tint, clamp(uSeason.x + uSeason.y, 0.0, 1.0));` : ''}
+          ${clumps === 'mixed' ? `
+          // out of leaf the crown is a mesh of twigs, and settled snow whitens all of it, the shaded side too
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.98, 1.02) * (0.6 + 0.5 * cl) * (0.8 + 0.4 * fine), uSeason.w * uSnow * 0.95);` : ''}
           float rim = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
-          if (cl < rim * 1.25 - 0.55) discard;` : ''}
+          if (cl < rim * 1.25 - 0.55${clumps === 'mixed' ? ' + 0.16 * uSeason.w' : ''}) discard;` : ''}
         }`,
+      // seen from the river a snowed-in crown shows its underside, which no light reaches: let it take the sky's
+      normal: clumps === 'mixed' ? 'normal = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.8 * uSeason.w * uSnow));' : '',
     },
   });
   return m;

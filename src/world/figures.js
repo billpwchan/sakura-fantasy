@@ -15,7 +15,7 @@ export async function loadFigures(renderer, onProgress) {
   const prog = names.map(() => 0);
   const out = await Promise.all(names.map((n, i) => loader.loadAsync(URL + FILES[n], (e) => {
     if (!onProgress || !e.total) return;
-    prog[i] = e.loaded / e.total;
+    prog[i] = Math.min(1, e.loaded / e.total); // the total is the compressed size
     onProgress(prog.reduce((a, b) => a + b, 0) / names.length);
   })));
   return Object.fromEntries(names.map((n, i) => [n, out[i].scene]));

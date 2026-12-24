@@ -44,6 +44,8 @@ sakura.billpwchan.art, sakura.52-198-144-26.sslip.io {
 		respond "ok" 200
 	}
 	handle {
-		file_server
+		file_server {
+			precompressed br
+		}
 	}
 }

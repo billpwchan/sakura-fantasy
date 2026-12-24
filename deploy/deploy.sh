@@ -20,6 +20,7 @@ NAME=sakura
 R=/srv/sites/sakura-fantasy
 
 npm run build
+node scripts/press.mjs dist
 PREV=$(ssh -i "$KEY" "$HOST" "sudo install -d -o root -g root -m 0755 $R/releases && (readlink -e $R/current || true)")
 # Sent straight into the new release with the previous one as the basis: unchanged files (same content and mtime)
 # become hard links into it and changed ones travel as deltas, so nothing is staged on the host.

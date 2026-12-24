@@ -464,12 +464,12 @@ export class Sound {
         if (Math.random() < 0.5) this.oneShot('mokugyo', now + R(0.15, 0.3), { gain: R(0.06, 0.14), pan, rate: r * R(0.92, 1.08), lp: 1800 });
       }
       // New Year's Eve: on winter nights the village bell keeps tolling
-      if (this.every('joya', now, 28, 42) && sw.w > 0.6 && s.night > 0.6 && pw.village > 0.4) this.bell(now + 0.1, 90, 1);
+      if (!this.vigil && this.every('joya', now, 28, 42) && sw.w > 0.6 && s.night > 0.6 && pw.village > 0.4) this.bell(now + 0.1, 90, 1);
     }
     if (this.every('higurashi', now, 3, 9) && Math.random() < sw.y * Math.max(dawn, dusk) * dry * 0.8) this.higurashi(now + 0.05);
 
-    // the score
-    this.score.update(now, {
+    // the score; on the bell's own night there is none until the year has turned
+    if (!this.hush) this.score.update(now, {
       place: this.place.id, t: this.place.t, season, night: s.night, daylight: s.daylight,
       rain: s.rain, snow: s.snow, mist: s.mist,
     });

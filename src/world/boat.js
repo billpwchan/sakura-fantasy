@@ -14,7 +14,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const BOAT_URL = './assets/models/';
 async function loadGLB(renderer, url, onProgress) {
   const g = await new GLTFLoader().setKTX2Loader(ktx2(renderer)).setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync(url, (e) => { if (onProgress && e.total) onProgress(e.loaded / e.total); });
+    .loadAsync(url, (e) => { if (onProgress && e.total) onProgress(Math.min(1, e.loaded / e.total)); /* the total is the compressed size */ });
   return g.scene;
 }
 export const loadBoat = (renderer, onProgress) => loadGLB(renderer, BOAT_URL + 'boat.glb', onProgress);

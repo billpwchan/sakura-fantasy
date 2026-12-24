@@ -6,6 +6,8 @@ import { clamp } from '../lib/math.js';
 
 const V = () => new THREE.Vector3();
 
+export const HELD = ['bell', 'dawn']; // the two still shots of New Year's Eve
+
 export class Director {
   constructor(camera, dom) {
     this.camera = camera;
@@ -43,7 +45,7 @@ export class Director {
         this.lookYaw = clamp(this.lookYaw - dx * 0.004, -2.4, 2.4);
         this.lookPitch = clamp(this.lookPitch - dy * 0.003, -0.5, 0.7);
       } else {
-        if (this.mode === 'cinema') this.setMode('follow');
+        if (this.mode === 'cinema' || HELD.includes(this.mode)) this.setMode('follow');
         this.wantYaw -= dx * 0.005;
         this.wantPitch = clamp(this.wantPitch + dy * 0.003, -0.05, 1.25);
       }
@@ -55,7 +57,7 @@ export class Director {
       e.preventDefault();
       this.idle = 0;
       if (this.mode === 'seat') { this.fov = clamp(this.fov + e.deltaY * 0.02, 22, 70); return; }
-      if (this.mode === 'cinema') this.setMode('follow');
+      if (this.mode === 'cinema' || HELD.includes(this.mode)) this.setMode('follow');
       this.wantDist = clamp(this.wantDist * Math.exp(e.deltaY * 0.0012), 4.5, 90);
     }, { passive: false });
     // pinch zoom on touch
@@ -120,6 +122,23 @@ export class Director {
       const a = h + this.lookYaw;
       this.tPos.set(boat.x + fx * 1.9, 0.86, boat.z + fz * 1.9);
       this.tLook.set(this.tPos.x + Math.sin(a) * 10, 0.86 + Math.tan(this.lookPitch) * 10, this.tPos.z + Math.cos(a) * 10);
+      snap = true;
+    } else if (this.mode === 'bell') {
+      // the bell tower and the pagoda from across the river, the boat between: one held shot that barely drifts
+      const b = this.bell, tall = cam.aspect < 1;
+      this.bellT = (this.bellT || 0) + dt;
+      const u = Math.sin(this.bellT * 0.035);
+      this.tPos.set(b.x - 45 + u * 1.6, 3 + u * 0.25, b.z - 12 - u * 1.2);
+      this.tLook.set(b.x + (tall ? 1 : 3), tall ? 7.5 : 8, b.z + (tall ? 5 : 18));
+      this.fov = tall ? 58 : 45;
+      snap = true;
+    } else if (this.mode === 'dawn') {
+      // the other way, from the bank under the bell: the sun comes up over the ridge and lays its light across the river
+      const b = this.bell, tall = cam.aspect < 1;
+      this.dawnT = (this.dawnT || 0) + dt;
+      this.tPos.set(b.x - 19 - this.dawnT * 0.012, 3, b.z - 27 + this.dawnT * 0.02);
+      this.tLook.set(b.x + (tall ? -70 : -77), tall ? 14 : 16, b.z + (tall ? 58 : 50));
+      this.fov = tall ? 58 : 45;
       snap = true;
     } else if (this.mode === 'cinema') {
       if (!this.shot || this.shot.t > this.shot.dur) { this.nextShot(boat); snap = true; }

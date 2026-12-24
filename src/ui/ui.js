@@ -5,6 +5,7 @@
 import './ui.css';
 import { PLACES } from '../world/layout.js';
 import { HAIKU, POETS, SEASON_CARDS } from '../journey/haiku.js';
+import { STROKES, kanji } from '../journey/joya.js';
 
 const $ = (tag, cls, html) => {
   const e = document.createElement(tag);
@@ -29,7 +30,9 @@ const WORLDS = 'https://billpwchan.art/?ref=w-sakura'; // where the other places
 const FIBRE = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.012' numOctaves='3' seed='4' result='c'/><feTurbulence type='fractalNoise' baseFrequency='0.55 0.11' numOctaves='2' seed='9' result='h'/><feComposite in='h' in2='c' operator='arithmetic' k2='0.35' k3='0.65'/><feColorMatrix values='0 0 0 0 0.6  0 0 0 0 0.54  0 0 0 0 0.46  0 0 0 0.32 0'/></filter><rect width='100%' height='100%' filter='url(#f)'/></svg>`)}")`;
 
 export class UI {
-  constructor() {
+  // `joya` is the bell of New Year's Eve when this visit opens on it
+  constructor(joya = null) {
+    this.joya = joya;
     document.documentElement.style.setProperty('--fibre', FIBRE);
     this.root = $('div', 'pre');
     this.root.id = 'ui';
@@ -80,7 +83,9 @@ export class UI {
     stage.appendChild(this.loadTitle);
     const foot = $('div', 'foot');
     foot.innerHTML = '<div class="sub">Sakura Fantasy</div><div class="motto">一舟　四季　千灯</div>';
-    this.go = $('button', 'go', '<span class="seal">出舟</span><span class="lbl"><b>舟を出す</b><i>Set sail</i></span>');
+    this.go = $('button', 'go', this.joya
+      ? '<span class="seal">除夜</span><span class="lbl"><b>鐘を聞く</b><i>Hear the bell</i></span>'
+      : '<span class="seal">出舟</span><span class="lbl"><b>舟を出す</b><i>Set sail</i></span>');
     foot.appendChild(this.go);
     stage.appendChild(foot);
     L.appendChild(stage);
@@ -203,9 +208,9 @@ export class UI {
   }
 
   // ------------------------------------------------------------ the opening title
-  async title() {
-    const t = $('div', 'titlecard chrome-free');
-    t.innerHTML = `<div class="wrap"><div class="big">${chars('桜幻想', 0.2, 0.32)}</div><div class="small"><span class="a">${chars('一舟　四季　千灯', 1.3, 0.07)}</span><span class="b">${chars('Sakura Fantasy', 1.9, 0.045)}</span></div></div>`;
+  async titleCard(big, a, b, cls = '') {
+    const t = $('div', `titlecard chrome-free ${cls}`);
+    t.innerHTML = `<div class="wrap"><div class="big">${chars(big, 0.2, 0.32)}</div><div class="small"><span class="a">${chars(a, 1.3, 0.07)}</span><span class="b">${chars(b, 1.9, 0.045)}</span></div></div>`;
     this.root.appendChild(t);
     requestAnimationFrame(() => t.classList.add('in'));
     await wait(7200);
@@ -214,11 +219,45 @@ export class UI {
     t.classList.add('out');
     await wait(2600);
     t.remove();
+  }
+
+  async title() {
+    if (this.joya) await this.titleCard('除夜の鐘', '大晦日　雪の里', 'The Bell of New Year’s Eve', 'bell');
+    else await this.titleCard('桜幻想', '一舟　四季　千灯', 'Sakura Fantasy');
     this.root.classList.remove('pre');
+    if (this.joya && this.joya.after() < 10) this.stroke(this.joya.count); // later than that, the greeting comes next
     this.wake && this.wake({});
     if (this.pending) { this.chapter(...this.pending); this.pending = null; }
     this.hints.classList.add('on');
     setTimeout(() => this.hints.classList.remove('on'), 9000);
+  }
+
+  // ------------------------------------------------------------ the bell of New Year's Eve: which stroke this is
+  stroke(n) {
+    if (this.root.classList.contains('pre')) return;
+    // the boat has gone on and another place has written its card: the bell is still heard, no longer counted
+    if (this.card && !this.card.classList.contains('vigil')) return;
+    if (!this.card) {
+      this.card = $('div', 'chapter vigil', '<div class="col"><div class="name"></div><div class="num"></div></div><div class="en"><div class="place"></div><div class="verse"></div></div>');
+      this.root.appendChild(this.card);
+      this.scrimR.classList.add('on');
+      requestAnimationFrame(() => this.card.classList.add('in'));
+    }
+    const put = (q, s) => { this.card.querySelector(q).innerHTML = s; };
+    put('.name', chars(n ? kanji(n) : '除夜', 0.1, 0.16));
+    put('.num', n ? '百八のうち' : '');
+    put('.place', n ? `${n} of ${STROKES}` : 'The first stroke is at 23:07');
+    put('.verse', n >= STROKES ? 'The year has turned.' : 'The last stroke falls<br>after midnight.');
+  }
+
+  async newYear() {
+    if (this.card?.classList.contains('vigil')) {
+      this.card.classList.add('out');
+      this.scrimR.classList.remove('on');
+      setTimeout((c) => c.remove(), 2300, this.card);
+    }
+    await wait(1800);
+    await this.titleCard('迎春', '明けましておめでとうございます', 'Happy New Year', 'bell');
   }
 
   // ------------------------------------------------------------ chapter cards

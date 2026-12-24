@@ -19,18 +19,21 @@ import { SITES } from './world/sites.js';
 import { createBoat, loadBoat, loadBoatHi } from './world/boat.js';
 import { loadFigures } from './world/figures.js';
 import { Journey } from './journey/journey.js';
-import { Director } from './journey/camera.js';
+import { Director, HELD } from './journey/camera.js';
 import { smoothstep } from './lib/math.js';
 import { createFX } from './fx/fx.js';
 import { UI } from './ui/ui.js';
 import { Sound } from './audio/sound.js';
 import { sorry } from './core/sorry.js';
+import { Joya, lastStroke } from './journey/joya.js';
 
 const params = new URLSearchParams(location.search);
 const dbg = params.get('dbg') || '';
 // any scene set in the URL goes straight in, without the loader and the opening; a campaign tag (ref, utm_*) is not a
 // scene, and a visitor arriving through one should get the opening and its sound like anyone else
-const direct = !params.has('intro') && [...params.keys()].some((k) => k !== 'ref' && !k.startsWith('utm_'));
+const direct = !params.has('intro') && [...params.keys()].some((k) => k !== 'ref' && k !== 'joya' && !k.startsWith('utm_'));
+// the last night of the year opens on the temple bell, unless the address asks for another scene
+const joya = !direct && (params.has('joya') || lastStroke()) ? new Joya(params.get('joya')) : null;
 
 // Linking ~100 programs inside the first frame froze the loader for seconds (15 s and more on Windows/ANGLE in the
 // field). compileAsync links them in parallel off the main thread instead. Programs are keyed by light count, and
@@ -121,7 +124,7 @@ async function boot() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.2, 6000);
 
-  const ui = new UI();
+  const ui = new UI(joya);
   const sound = new Sound();
   const progress = (p) => ui.progress(p);
   const t0 = performance.now();
@@ -195,6 +198,7 @@ async function boot() {
   const fx = createFX(scene);
   const journey = new Journey();
   const director = new Director(camera, canvas);
+  const striker = arch.userData.striker;
 
   // ------------------------------------------------------------ control state
   const ctl = {
@@ -212,6 +216,43 @@ async function boot() {
   if (params.has('w')) env.setWeather(params.get('w'));
   if (params.has('z')) journey.s = journey.sAtZ(parseFloat(params.get('z')));
   if (params.has('mode')) director.setMode(params.get('mode'));
+  if (joya) {
+    // moored off the temple, late on a night of light snow
+    ctl.season = 3; ctl.autoTime = false; ctl.autoWeather = false;
+    env.setSeason(3); env.setHours(23.4, true); env.setWeather('snow');
+    journey.jump(journey.sAtZ(SITES.belfry.z));
+    journey.placeIdx = journey.placeAt(SITES.belfry.z);
+    director.bell = SITES.belfry;
+    director.setMode('bell');
+    joya.onStroke = (n) => {
+      sound.event('bell', { dist: 60, which: 1 });
+      ui.stroke(n);
+    };
+  }
+  // after the last stroke the snow stops and the greeting is written. The night goes dark, and from the bank under the
+  // bell the year's first sun comes up over the river; when it has cleared the ridge the boat sets off
+  const DAWN = 5.4, RISEN = 7.15, DARK = 2.5, SAIL = 56, FOLLOW = 68; // hours; then seconds from the end of the night
+  let greeted = false, entered = 0, rise = 0;
+  function newYear(dt) {
+    const fade = pipe.post.composite.uniforms.uFade;
+    entered += dt; // somebody who comes after midnight has the greeting and the sunrise too
+    const t = Math.min(joya.after(), entered);
+    if (t > 10 && !greeted) { greeted = true; env.setWeather('clear'); ui.newYear(); sound.hush = false; }
+    if (t < 24 || rise > FOLLOW) return;
+    const was = rise, at = (s) => was < s && rise >= s;
+    rise += dt;
+    fade.value = rise < DARK ? rise / DARK : Math.max(0, 1 - (rise - DARK) / 3);
+    if (at(DARK) && director.mode === 'bell') director.setMode('dawn');
+    if (rise >= DARK && !ctl.autoTime) {
+      env.setHours(DAWN + (RISEN - DAWN) * Math.min(1, (rise - DARK) / (SAIL - DARK)), true);
+      if (at(DARK)) env.update(0, true);
+    }
+    if (at(SAIL) && journey.target === 0) journey.target = journey.cruise;
+    if (at(FOLLOW)) {
+      ctl.autoWeather = true;
+      if (director.mode === 'dawn') { director.setMode('follow'); director.first = true; }
+    }
+  }
   if (ctl.autoTime) env.setHours(journey.hourAt(), true);
   env.update(0, true);
 
@@ -248,7 +289,9 @@ async function boot() {
     // otherwise they follow from the place and a frozen hour would stop the recipient's day
     shareUrl() {
       const q = new URLSearchParams(location.search);
-      for (const k of ['z', 's', 'h', 'w', 'mode', 'intro']) q.delete(k);
+      for (const k of ['z', 's', 'h', 'w', 'mode', 'intro', 'joya']) q.delete(k);
+      // while the bell is being counted, the moment is the bell
+      if (HELD.includes(director.mode)) { q.set('joya', ''); return `${location.origin}${location.pathname}?${q}`; }
       q.set('z', String(Math.round(ctl.z)));
       q.set('s', String(ctl.season));
       if (!ctl.autoTime) q.set('h', env.hours.toFixed(1));
@@ -305,6 +348,7 @@ async function boot() {
     if (ctl.turning) return;
     ctl.turning = true;
     const next = (ctl.season + 1) % 4;
+    if (joya) { ctl.autoTime = true; sound.vigil = sound.hush = false; }
     await ui.paperIn(next);
     app.setSeason(next);
     journey.reset(journey.loop + 1);
@@ -361,6 +405,9 @@ async function boot() {
     for (let i = 0; i < boat.wake.length; i++) water.uniforms.uWake.value[i].copy(boat.wake[i]);
 
     // the journey sets the hour and the weather unless the viewer has taken them
+    striker.userData.swing(joya ? joya.update() : 0.34);
+    if (joya?.done) newYear(dt);
+    if ((director.mode === 'bell' && journey.target > 0) || (HELD.includes(director.mode) && journey.thrust > 0)) director.setMode('follow');
     if (ctl.autoTime) env.setHours(journey.hourAt());
     if (ctl.autoWeather) env.setWeather(journey.weatherAt(pose.z, ctl.season));
     env.update(dt);
@@ -455,7 +502,7 @@ async function boot() {
     performance.mark('in');
     sound.start();
     ctl.sound = true;
-    journey.target = journey.cruise;
+    if (joya) { sound.vigil = sound.hush = true; joya.begin(); } else journey.target = journey.cruise;
     await ui.open();
   }
 

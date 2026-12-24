@@ -152,6 +152,10 @@ npm run dev          # http://127.0.0.1:5190
 
 例如：[秋日黄昏的太鼓桥](https://sakura.billpwchan.art/?z=-660&s=2&h=17.2)，[冬夜的村落](https://sakura.billpwchan.art/?z=-860&s=3&h=21)。
 
+**除夜の鐘。** 12 月 31 日晚上十点半起（按你自己的时钟），开场就停在村里的钟楼前。钟要敲 108 下，和日本寺庙除夕夜一样，
+最后一下落在零点之后，接着是新年的第一次日出。[平时也能听](https://sakura.billpwchan.art/?joya)，想直接听最后几下就用
+[`?joya=106`](https://sakura.billpwchan.art/?joya=106)。
+
 ## 制作方式
 
 <p align="center"><img src="docs/media/pipeline.jpg" width="100%" alt="扫描得到的樱花与红叶烘焙成图集，以及它们在场景中的样子"></p>
