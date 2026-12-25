@@ -74,6 +74,14 @@
 
 其中 13 个场景可以免费下载 **[4K 壁纸](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-4k)**（3840×2160，渲染器直出），另有十张 **[冬天的](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-winter)**，和十一张 **[从四季录像里挑的](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-seasons)**，其中两组是同一个镜头隔了一季。
 
+### 当动态壁纸用
+
+`https://sakura.billpwchan.art/?wallpaper` 没有界面也没有声音，专门放在桌面最底下。画面跟着你电脑的时间走：清晨是河口的雾，上午是樱花道，傍晚到鸟居，天黑以后漂在点着灯笼的湖上；季节也跟着日期换，十二月到二月下雪。每一分半换一个镜头，每秒 30 帧。
+
+- **Windows：** 在 [Lively Wallpaper](https://github.com/rocksdanister/lively)（免费、开源）里添加壁纸，填上面的地址。
+- **Mac：** 在 [Plash](https://sindresorhus.com/plash)（免费）里把这个地址加成网站。
+- `&south` 是南半球的季节；`&s=0` 到 `3` 固定季节，`&h=17.5` 固定钟点，`&w=snow` 固定天气。
+
 ## 里面有什么
 
 **真实的植物。** 叶片、花朵和草都取自日本物种的 CC0 扫描：

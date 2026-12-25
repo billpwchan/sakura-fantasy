@@ -26,6 +26,7 @@ import { UI } from './ui/ui.js';
 import { Sound } from './audio/sound.js';
 import { sorry } from './core/sorry.js';
 import { Joya, lastStroke } from './journey/joya.js';
+import { Wallpaper } from './journey/wallpaper.js';
 
 const params = new URLSearchParams(location.search);
 const dbg = params.get('dbg') || '';
@@ -254,6 +255,8 @@ async function boot() {
     }
   }
   if (ctl.autoTime) env.setHours(journey.hourAt(), true);
+  const wall = params.has('wallpaper') ? new Wallpaper(params, { journey, env, director, pipe, ctl }) : null;
+  if (wall) document.body.classList.add('wallpaper');
   env.update(0, true);
 
   const camPos = new THREE.Vector3();
@@ -384,6 +387,8 @@ async function boot() {
   let last = performance.now();
   const clock = { t: 0 };
   function frame(now) {
+    // a wallpaper takes every second frame of a 60 Hz screen
+    if (wall && now - last < 30) { requestAnimationFrame(frame); return; }
     // a frame's timestamp is when it began, which can be before the clock read at the end of a long boot: never
     // let time run backwards (eased values would overshoot their bounds)
     const dtMs = Math.max(0, Math.min(100, now - last));
@@ -409,6 +414,7 @@ async function boot() {
     if (joya?.done) newYear(dt);
     if ((director.mode === 'bell' && journey.target > 0) || (HELD.includes(director.mode) && journey.thrust > 0)) director.setMode('follow');
     if (ctl.autoTime) env.setHours(journey.hourAt());
+    wall?.update(dt);
     if (ctl.autoWeather) env.setWeather(journey.weatherAt(pose.z, ctl.season));
     env.update(dt);
     const lakeK = smoothstep(-1900, -2150, pose.z);
@@ -471,7 +477,7 @@ async function boot() {
     requestAnimationFrame(frame);
   }
 
-  window.__sf = { env, camera, pipe, scene, U, journey, director, boat, app, fx, ui, sound, terrainHeight, THREE };
+  window.__sf = { env, camera, pipe, scene, U, journey, director, boat, app, fx, ui, sound, terrainHeight, wall, THREE };
   await warmShaders(pipe, scene, camera);
   ui.attach(app);
   if (direct) {

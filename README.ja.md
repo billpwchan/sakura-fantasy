@@ -74,6 +74,14 @@
 
 このうち 13 の場面は **[4K 壁紙](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-4k)**（3840×2160、レンダラーからそのまま）として無料でダウンロードできる。冬の 10 枚は **[こちら](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-winter)**。四季の映像から選んだ 11 枚は **[こちら](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-seasons)**（うち 2 組は同じカットの季節違い）。
 
+### 動く壁紙として
+
+`https://sakura.billpwchan.art/?wallpaper` は、操作画面も音もない、デスクトップの背景用の表示。時刻はパソコンの時計、季節は今日の日付に合わせて変わる。明け方は河口の霧、午前は桜並木、夕方は千本鳥居、夜は灯籠の浮かぶ湖、12 月から 2 月は雪。1 分半ごとに構図が変わり、毎秒 30 コマで描く。
+
+- **Windows：** [Lively Wallpaper](https://github.com/rocksdanister/lively)（無料・オープンソース）の壁紙の追加で、このアドレスを入れる。
+- **Mac：** [Plash](https://sindresorhus.com/plash)（無料）に、ウェブサイトとしてこのアドレスを加える。
+- `&south` で南半球の季節に、`&s=0`〜`3` で季節、`&h=17.5` で時刻、`&w=snow` で天気を固定できる。
+
 ## 中身
 
 **本物の植物。** 日本の樹種の CC0 スキャンを使っている。

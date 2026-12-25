@@ -87,6 +87,20 @@ export class UI {
       ? '<span class="seal">除夜</span><span class="lbl"><b>鐘を聞く</b><i>Hear the bell</i></span>'
       : '<span class="seal">出舟</span><span class="lbl"><b>舟を出す</b><i>Set sail</i></span>');
     foot.appendChild(this.go);
+    // it works from the first second: pressed before the river is here, the boat casts off by itself once it is
+    const start = () => {
+      if (this.cast) return;
+      this.cast = true;
+      removeEventListener('keydown', key);
+      if (this.sail) { this.sail(); return; }
+      this.go.classList.add('soon');
+      this.go.querySelector('b').textContent = 'まもなく';
+      this.go.querySelector('i').textContent = 'In a moment';
+    };
+    const key = (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); start(); } };
+    this.go.addEventListener('click', start);
+    addEventListener('keydown', key);
+    setTimeout(() => this.go.classList.add('on'), 900);
     stage.appendChild(foot);
     L.appendChild(stage);
     L.appendChild($('div', 'src', `<a href="${REPO}" target="_blank" rel="noopener"><span class="star">☆</span>Open source on GitHub</a><a href="${WORLDS}" target="_blank" rel="noopener">Other worlds</a>`));
@@ -188,14 +202,9 @@ export class UI {
 
   async ready() {
     if (this.shown < 1) await new Promise((r) => { this.onDrawn = r; this.progress(1); });
-    await wait(500);
+    if (this.cast) return;
     this.go.classList.add('on');
-    return new Promise((res) => {
-      const start = () => { window.removeEventListener('keydown', key); res(); };
-      const key = (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); start(); } };
-      this.go.addEventListener('click', start, { once: true });
-      window.addEventListener('keydown', key);
-    });
+    await new Promise((r) => { this.sail = r; });
   }
 
   async open() {
@@ -205,6 +214,7 @@ export class UI {
     this.title();
     await wait(2200);
     this.loader.classList.add('done');
+    this.loader.querySelector('video')?.remove();
   }
 
   // ------------------------------------------------------------ the opening title

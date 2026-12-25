@@ -30,10 +30,34 @@
   #load .still img.on { opacity: 1; }
   #load .still::after { content: ''; position: absolute; inset: 0; background: radial-gradient(90% 80% at 50% 46%, rgba(11, 10, 13, 0.3) 0%, rgba(11, 10, 13, 0.46) 55%, rgba(6, 5, 7, 0.76) 100%); }
   @keyframes drift { from { transform: scale(1.12); } to { transform: scale(1); } }
+  #load .still video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.6s; }
+  #load .still video.on { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { #load .still img { animation: none; } }
   /* painted before the bundle arrives; buildLoader replaces it */
   #load .boot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding-left: 0.5em; font: 800 20px 'Shippori Mincho B1', serif; letter-spacing: 0.5em; color: #f3ede2; opacity: 0.4; }
 </style>
+<script>
+/* billpwchan.art only: from mainland China the straight line to the server in Tokyo is often better than the one through
+   Cloudflare's edge, and which it is changes by network and by hour. A page whose clock is set there asks both for the
+   same 150 KB picture, and whichever delivers it first brings everything that is fetched. */
+(function () {
+  var site = /^(\w+)\.billpwchan\.art$/.exec(location.hostname), ask = window.fetch, zone = '';
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+  if (!site || !/^Asia\/(Shanghai|Urumqi|Chongqing|Harbin)$/.test(zone) || typeof Promise.any !== 'function') return;
+  var straight = 'https://' + site[1] + '-jp.billpwchan.art';
+  var race = Promise.any([location.origin, straight].map(function (host) {
+    return ask(host + '/og.jpg', { cache: 'no-store', credentials: 'omit' }).then(function (r) { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(function () { return host; });
+  })).catch(function () { return location.origin; }).then(function (host) { window.__line = host === straight ? 'tokyo' : 'edge'; return host; });
+  window.fetch = function (what, how) {
+    var url = new URL(what.url || what, location.href), method = (how && how.method) || what.method || 'GET';
+    if (url.origin !== location.origin || method !== 'GET' || !/^\/(assets|models|district|tex|basis)\//.test(url.pathname)) return ask(what, how);
+    return race.then(function (host) {
+      if (host !== straight) return ask(what, how);
+      return ask(straight + url.pathname + url.search, { credentials: 'omit' }).catch(function () { return ask(url.href, how); });
+    });
+  };
+})();
+</script>
 <script>
 /* billpwchan.art only: whether a visit reached the scene, how long that took, and how smoothly it ran. No cookie, no
    id, no address: the server keeps a line saying "Windows, Intel, Germany, 40 Mbps, in after 9 s, 41 fps" and nothing about who. */
@@ -77,7 +101,7 @@
   var end = function () {
     if (sent++) return;
     var bad = performance.getEntriesByName('failed')[0];
-    send('end', '&ready=' + at('ready') + '&in=' + at('in') + '&fps=' + fps + '&left=' + Math.round(performance.now() / 1000) + '&gpu=' + gpu() + '&net=' + net() + short() + '&err=' + encodeURIComponent(bad ? String(bad.detail).slice(0, 140) : err));
+    send('end', '&ready=' + at('ready') + '&in=' + at('in') + '&fps=' + fps + '&left=' + Math.round(performance.now() / 1000) + '&gpu=' + gpu() + '&via=' + (window.__line || '') + '&net=' + net() + short() + '&err=' + encodeURIComponent(bad ? String(bad.detail).slice(0, 140) : err));
   };
   addEventListener('visibilitychange', function () { if (document.hidden) end(); });
   addEventListener('pagehide', end);
@@ -86,7 +110,18 @@
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
-<div id="load"><picture class="still"><source media="(orientation: portrait)" srcset="/still-tall.webp"><img src="/still-wide.webp" alt="" fetchpriority="high" onload="this.className='on'"></picture><div class="boot">桜幻想</div></div>
+<div id="load"><div class="still"><picture><source media="(orientation: portrait)" srcset="/still-tall.webp"><img src="/still-wide.webp" alt="" fetchpriority="high" onload="this.className='on'"></picture><video muted playsinline loop disablepictureinpicture tabindex="-1" onplaying="this.className='on'"></video></div><div class="boot">桜幻想</div></div>
+<script>
+/* the valley takes a while to come down, so the title opens on a film of it: one stretch of river, four seasons. The still stays for whoever saves data, asked for less motion, or cannot play it */
+(function () {
+  var v = document.querySelector('#load video'), c = navigator.connection || {};
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || c.saveData || /2g/.test(c.effectiveType || '') || /[?&](?!ref|utm_|joya|intro)\w/.test(location.search)) { v.remove(); return; }
+  var f = '/film-' + (matchMedia('(orientation: portrait)').matches ? 'tall' : 'wide');
+  v.innerHTML = '<source src="' + f + '.av1.mp4" type=\'video/mp4; codecs="av01.0.05M.08"\'><source src="' + f + '.mp4" type="video/mp4">';
+  v.muted = true;
+  var p = v.play(); if (p) p.catch(function () {});
+})();
+</script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

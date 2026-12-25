@@ -75,6 +75,9 @@ button:focus-visible { outline: 1px solid var(--paper-dim); outline-offset: 4px;
 #load .motto { font-size: 14px; letter-spacing: 0.9em; margin-right: -0.9em; color: var(--paper-dim); text-shadow: var(--shadow) }
 #load .go { margin-top: var(--gap); transform: translateY(10px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 18px; padding: 12px 8px; transition: opacity 1.2s var(--ease-out), transform 1.2s var(--ease-out); }
 #load .go.on { opacity: 1; transform: none; pointer-events: auto; }
+#load .go.soon { pointer-events: none; }
+#load .go.soon .seal { animation: soon 1.8s ease-in-out infinite; }
+@keyframes soon { 50% { opacity: 0.45; } }
 #load .go .seal { width: 40px; height: 40px; display: grid; place-items: center; background: var(--shu); color: #fbefe6; font-size: 15px; font-weight: 800; line-height: 1.02; writing-mode: vertical-rl; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06) inset, 0 8px 30px var(--shu-glow); transition: transform 0.6s var(--ease-out), box-shadow 0.6s; }
 #load .go:hover .seal { transform: rotate(-6deg) scale(1.06); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset, 0 10px 40px var(--shu-glow); }
 #load .go .lbl { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
@@ -355,3 +358,7 @@ button:focus-visible { outline: 1px solid var(--paper-dim); outline-offset: 4px;
 }
 /* a narrow screen has no room for both links on one line */
 @media (max-width: 560px) and (orientation: portrait) { #load .src a { display: block; text-align: center; } #load .src a + a { margin: 10px 0 0; } }
+
+/* as a live wallpaper: the picture alone */
+.wallpaper #ui, .wallpaper #load .stage, .wallpaper #load .src, .wallpaper #load .petal { display: none !important; }
+.wallpaper { cursor: default; }

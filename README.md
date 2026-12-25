@@ -76,6 +76,17 @@ Each place opens with a classical haiku chosen for it and for the season.
 
 Thirteen of these scenes are free to download as **[4K wallpapers](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-4k)** (3840×2160, straight from the renderer), plus a **[winter set](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-winter)** of ten more and **[eleven from the season films](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-seasons)**, two of them the same shot a season apart.
 
+### As a live wallpaper
+
+`https://sakura.billpwchan.art/?wallpaper` is the valley with no interface and no sound, made to sit behind your windows.
+The hour is the one on your clock and the season is the one outside: mist over the shallows at dawn, the avenue in the
+morning, the gates towards dusk, lanterns on the lake at night, snow from December to February. It changes shot every
+minute and a half and draws 30 frames a second.
+
+- **Windows:** in [Lively Wallpaper](https://github.com/rocksdanister/lively) (free, open source), add a wallpaper and give it the address.
+- **Mac:** in [Plash](https://sindresorhus.com/plash) (free), add the address as a website.
+- `&south` turns the seasons round for the southern hemisphere. `&s=0` to `3` holds a season, `&h=17.5` an hour, `&w=snow` the weather.
+
 ## What's inside
 
 **Real plants.** Leaves, blossom and grasses are rendered in Blender into photo atlases (colour, AO and normal), from
