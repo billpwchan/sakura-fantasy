@@ -321,7 +321,8 @@ button:focus-visible { outline: 1px solid var(--paper-dim); outline-offset: 4px;
 .spring .verse { margin-top: 12px; font: italic 400 clamp(18px, 2.5vh, 24px) var(--en); letter-spacing: 0.06em; animation-delay: 1.4s; }
 .spring .nth { margin-top: 14px; font-size: 14px; letter-spacing: 0.24em; color: var(--paper-dim); animation-delay: 2.6s; }
 .spring .nth i { font: italic 400 16px var(--en); letter-spacing: 0.04em; }
-.spring .links { display: flex; gap: 34px; margin-top: 18px; }
+.spring .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 34px; margin-top: 18px; }
+@media (pointer: coarse) { .desk { display: none !important; } } /* a phone has no desktop to keep it on */
 .spring .src { font: 400 12px var(--en); letter-spacing: 0.3em; text-transform: uppercase; color: var(--paper-dim); text-decoration: none; pointer-events: auto; }
 .spring .src:hover, .spring .src:focus-visible { color: var(--paper); }
 .spring .src .star { margin-right: 0.7em; color: var(--shu); letter-spacing: 0; }
