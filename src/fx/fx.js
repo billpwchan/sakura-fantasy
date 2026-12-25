@@ -122,7 +122,7 @@ function fallers() {
           vec3 v = normalize(vel);
           vec3 side = normalize(cross(v, normalize(p - cameraPosition)));
           // about what a 1/50 s exposure would smear a falling drop into, not a ruled line
-          wp = p + v * corner.y * (0.3 + aSeed.w * 0.2) + side * corner.x * 0.013;
+          wp = p + v * corner.y * (0.36 + aSeed.w * 0.26) + side * corner.x * 0.017;
           vN = vec3(0.0, 1.0, 0.0);
         }
         vUv = corner.xy + 0.5;
@@ -154,7 +154,7 @@ function fallers() {
           col = vec3(0.92, 0.95, 1.0) * (uAmbUp * 1.5 + uSunCol * 0.12 + 0.03);
         } else {
           // brighter at the head, thinning into the trail; the nearest drops are only a blur
-          a = smoothstep(1.0, 0.0, abs(q.x)) * smoothstep(1.0, 0.5, abs(q.y)) * mix(0.35, 1.0, smoothstep(-1.0, 0.8, -q.y)) * 0.6;
+          a = smoothstep(1.0, 0.0, abs(q.x)) * smoothstep(1.0, 0.5, abs(q.y)) * mix(0.35, 1.0, smoothstep(-1.0, 0.8, -q.y)) * 0.75;
           a *= smoothstep(1.2, 4.0, distance(vWP, cameraPosition));
           col = (uAmbUp * 1.4 + uSunCol * 0.04 + uFlash * 1.5 + 0.015);
         }

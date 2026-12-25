@@ -14,6 +14,7 @@ const NIGHT = 5.2, DAWN = 6.12, RISEN = 7.26; // the hour the boat arrives, the 
 // seconds from the moment the slip is at the cord: tied; back over the water; the blossom lets go of the water; the tree
 // in flower; the camera round in the light; words; the boat goes on; the voyage has its own camera again
 const T = { knot: 1.6, tied: 5.0, back: 5.6, out: 16.2, lift: 16.6, bloom: 18.2, full: 33, burst: 37, round: 46, words: 41, sail: 45, away: 63 };
+const GLOW = 0.8; // of the tree in the water, so that it is the brightest thing in the snow
 const WAIT = 30; // how long the slip waits for a hand
 const ASHORE = 8.5; // seconds from the water to the cord
 const DEEP = 400; // the front of the bloom is a sphere from far below: all but level
@@ -45,7 +46,7 @@ export class Musubi {
     this.t = 0;
     this.clock = 0;
     this.ashore = 0;
-    this.env.gate = 1; this.env.gold = 0; this.mirror.calm = 0;
+    this.env.gate = 1; this.env.gold = 0; this.mirror.calm = 0; this.mirror.glow = 0;
     this.journey.berth = this.ctl.year ? this.journey.landS : Infinity;
     this.open.set(0, 0, 0, this.ctl.year ? 0 : 1e4);
     this.knots.tied.value = 0;
@@ -100,7 +101,7 @@ export class Musubi {
   arrive() {
     if (this.state) return;
     this.state = 1; this.t = 0;
-    this.mirror.all(true); this.mirror.calm = 1;
+    this.mirror.all(true); this.mirror.calm = 1; this.mirror.glow = GLOW;
     this.sound.event('ashore');
     this.shoot();
   }
@@ -182,6 +183,7 @@ export class Musubi {
     const u = clamp((j.s - this.s0) / (j.total - this.s0), 0, 1);
     env.gold = 0.8 * (1 - smoothstep(0, 0.4, u));
     this.mirror.calm = 1 - smoothstep(0, 0.25, u);
+    this.mirror.glow = GLOW * this.mirror.calm;
     if (ctl.autoTime) env.setHours(lerp(RISEN, 9.2, u));
     if (ctl.autoWeather) env.setWeather('clear');
     return true;

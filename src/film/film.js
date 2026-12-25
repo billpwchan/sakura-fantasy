@@ -1,10 +1,11 @@
 // The year as a film, for a phone or a machine that can't sail the river live. The picture and the sound were shot from
 // the site itself (pipeline/film); the title, the season cards and the poem slip are the site's own, and a slip tied
-// here is a slip tied. Two reels: the voyage, whose last minute is the snow falling while the slip waits, and what
+// here is a slip tied. Two reels: the voyage, whose last seconds are the snow falling while the slip waits, and what
 // follows the knot. /film/cut.json has the times.
 import './film.css';
 import { UI } from '../ui/ui.js';
 import { MIKUJI, drawSlip } from '../journey/mikuji.js';
+import { RETURN } from '../journey/haiku.js';
 
 const OURS = /\.billpwchan\.art$/.test(location.hostname);
 // films go by the straight line: the edge in front of the site is for pages and pictures
@@ -109,7 +110,7 @@ export function film(cut) {
     e.innerHTML = '<button><b>もう一度</b><i>Once more</i></button><a href="?live"><b>3D で乗る</b><i>Sail it live, 46 MB</i></a>';
     e.querySelector('button').addEventListener('click', () => {
       e.remove();
-      tied = drawn = ended = b.sprung = false; card = 0;
+      tied = drawn = ended = b.sprung = b.said = false; card = 0;
       for (const r of [a, b]) {
         r.v.pause();
         r.at = r.to = 0;
@@ -130,7 +131,8 @@ export function film(cut) {
       if (b.v.preload !== 'auto' && t > cut.slip - 45) { if (!b.v.src) src(b); b.v.preload = 'auto'; }
       if (!drawn && t >= cut.slip) { drawn = true; const n = drawSlip(); ui.slip(MIKUJI[n], n, () => tie(true)); }
       if (drawn && !tied && a.v.ended) tie(false);
-    } else if (!b.sprung && t >= cut.spring) { b.sprung = true; ui.spring(b.byHand && before ? before + 1 : 0); }
+    } else if (!b.said && cut.verse && t >= cut.verse) { b.said = true; ui.aside(RETURN, 12.5); }
+    else if (!b.sprung && t >= cut.spring) { b.sprung = true; ui.spring(b.byHand && before ? before + 1 : 0); }
     still = halted() ? still + 1 : 0;
     held.classList.toggle('in', still > 40);
     requestAnimationFrame(tick);

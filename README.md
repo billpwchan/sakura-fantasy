@@ -37,15 +37,18 @@ You sit in a *tomabune*, a reed-roofed river boat, while a boatman sculls you do
 - a tunnel of a thousand torii;
 - a lake where a torii stands in the water.
 
-The first voyage takes a year, in about seven minutes. Its light follows the opening of *The Pillow Book*: spring at
-dawn, summer by night, autumn at dusk, winter in the early morning. The seasons change as the boat goes under the drum
-bridge, through the gorge and beneath the gates. On the lake, in the snow, you draw a poem slip and tie it under the
-sacred tree. The tree flowers outward from the knot, and it is spring again. After that each voyage keeps to one season.
+The first voyage takes a year, in under five minutes, and the river is always one season ahead. Snow lies on the banks
+while the water is full of blossom; then the flowers climb out of it into the branches. Touch the water and a ring opens
+on the season to come. The light follows the opening of *The Pillow Book*: spring at dawn, summer by night, autumn at
+dusk, winter in the early morning.
+
+It ends on the lake, in the snow, at a bare tree whose reflection is in flower. You draw a poem slip and tie it there,
+and the blossom comes up out of the water. After that each voyage keeps to one season.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/media/year-slip.jpg" alt="A poem slip drawn before the bare sacred tree, in the snow"><br><b>御籤</b> &nbsp;The poem slip<br><sub>A haiku, and no verdict on your luck. Tie it to the cord.</sub></td>
-<td width="50%"><img src="docs/media/year-spring.jpg" alt="The sacred tree in flower as the sun comes up over the lake"><br><b>また春</b> &nbsp;Spring again<br><sub>The first sun, as the boat sets off once more.</sub></td>
+<td width="50%"><img src="docs/media/year-slip.jpg" alt="A poem slip drawn before the bare sacred tree in the snow"><br><b>御籤</b> &nbsp;The poem slip<br><sub>A haiku, and no verdict on your luck. Tie it to the cord.</sub></td>
+<td width="50%"><img src="docs/media/year-spring.jpg" alt="The sacred tree in flower as the sun comes up over the lake"><br><b>また春</b> &nbsp;Spring again<br><sub>The flowers are back on the branch, and the sun clears the ridge.</sub></td>
 </tr>
 </table>
 

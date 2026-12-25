@@ -306,6 +306,20 @@ async function boot() {
     arrive: (z) => { follow(z, true); env.update(0, true); },
   });
   reel.busy = () => musubi.state > 0;
+  // the year opens on blossom and nothing else, as if the eye were turned up into a tree; then a drop falls, and it was
+  // the river all along
+  const still = water.uniforms.uStill.value, DROP = 3;
+  const opening = (dt) => {
+    const t = reel.shot?.id === 'mirror' ? reel.t : 99;
+    still.w = Math.max(1 - smoothstep(6.5, 10, t), still.w - dt); // (a hand may take the camera away in the middle of it)
+    if (t < DROP || still.w <= 0) { still.z = 0; return; }
+    if (!still.z) {
+      const e = camera.matrixWorld.elements, k = camera.position.y / Math.max(0.05, e[9]); // where the middle of the picture meets the water
+      still.x = camera.position.x - e[8] * k; still.y = camera.position.z - e[10] * k;
+      sound.event('drop', { dist: 3, pan: 0, n: koto++ });
+    }
+    still.z = 0.02 + 1.35 * (t - DROP) ** 1.3;
+  };
   musubi.hold = () => pipe.hold();
   // the last shot of the river goes over to the island, with the boat on its last few lengths
   reel.last = () => { reel.stop(); pipe.hold(); journey.jump(journey.landS - 20); journey.speed = 3; journey.update(0); year.begin(journey.pose.z); follow(journey.pose.z, true); env.setHours(5.2, true); env.update(0, true); musubi.arrive(); };
@@ -540,6 +554,7 @@ async function boot() {
     if (ctl.year) {
       const was = reel.on;
       reel.update(dt);
+      opening(dt);
       if (was && !reel.on && director.mode !== 'shot' && musubi.state === 0) ui.keys();
     }
     ui.invite(ctl.year && reel.on && !wall && journey.target > 0 && director.mode === 'shot' && tides.asks(pose.z));
@@ -581,6 +596,7 @@ async function boot() {
     // lamps come on through dusk; feed the nearest ones to every material
     U.uLampOn.value = env.lampOn;
     updateLamps(lamps, camera.position, env.lampOn);
+    mirror.spare = !pipe.lockScale;
     mirror.update(dt, (on, colours) => updateLamps(lamps, camera.position, on, colours));
 
     const cu = pipe.post.composite.uniforms;

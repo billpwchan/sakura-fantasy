@@ -29,6 +29,11 @@ export class Mirror {
     this.season(env.season);
   }
 
+  ms = 16; // the frame's length of late
+  byTurns = 0;
+  glow = 0; // light of its own that the sacred tree's blossom gives in there, whatever the hour
+  spare = true; // may leave one of two mirrors for the next frame
+
   // which season it would show
   season(i, { hour = null, lag = 0, weather = null } = {}) {
     this.env.setSeason(i);
@@ -52,10 +57,12 @@ export class Mirror {
   get open_() { return this.turned || !!this.ring; }
 
   update(dt, updateLamps) {
+    this.ms += (Math.min(60, dt * 1000) - this.ms) * 0.12;
     const e = this.sync(), snap = !this.open_;
     e.update(dt, snap);
     this.u.uLampOn.value = e.lampOn;
     this.u.uSpirit.value = U.uNight.value > 0.01 ? (U.uSpirit.value / U.uNight.value) * e.night : e.night * 0.35;
+    this.u.uSpirit.value = Math.max(this.u.uSpirit.value, this.glow);
     if (this.open_) updateLamps(e.lampOn, this.u.uLampCol.value);
     const g = this.ring, W = this.water.uRing.value;
     if (g) {
@@ -86,10 +93,13 @@ export class Mirror {
     hemi.groundColor.setRGB(U.uAmbDown.value.x, U.uAmbDown.value.y, U.uAmbDown.value.z);
   }
 
-  // one mirror while the whole river shows one season, two while a ring is open
+  // one mirror while the whole river shows one season, two while a ring is open; a machine that has no time for both
+  // draws them turn about
   render(reflection, renderer, scene, camera, layers) {
-    if (!this.turned) reflection.render(renderer, scene, camera, layers);
-    if (!this.open_) return;
+    const both = this.ring && !this.turned;
+    if (!both) this.byTurns = 0; else if (this.byTurns || (this.spare && this.ms > 18)) this.byTurns = this.byTurns === 1 ? 2 : 1;
+    if (!this.turned && this.byTurns !== 1) reflection.render(renderer, scene, camera, layers);
+    if (!this.open_ || this.byTurns === 2) return;
     const eye = this._p.setFromMatrixPosition(camera.matrixWorld), bloom = this.open.w;
     this.swap();
     this.light(this.env, eye);

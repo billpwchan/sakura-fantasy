@@ -8,7 +8,7 @@ export const YEAR_START = -318;
 export const TIDES = [
   { season: 3, next: 0, turn: 1e9, land: -329.5, lag: 2 },
   { season: 0, next: 1, turn: -546, land: -567, lag: 0 },
-  { season: 1, next: 2, turn: -1010, land: -1546, hour: 17.35 },
+  { season: 1, next: 2, turn: -1010, land: -1546, hour: 17.8 },
   { season: 2, next: 3, turn: -1637.5, land: -1800, hour: 7.4 },
   { season: 3, next: 0, turn: -2146, land: -1e9, lag: 1.1 },
 ];

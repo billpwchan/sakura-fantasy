@@ -223,16 +223,34 @@ Arriving at each place shows a chapter card with a classical haiku chosen for th
 
 ### The year
 
-The opening voyage runs through a whole year. `journey/year.js` holds it as tables along the river: the hour, the speed,
-the weather, the season weights and the follow camera's framing, each read through a monotone cubic by distance run. The
-hours come from *The Pillow Book*, so most of each day goes by at a threshold: under the bridge the sun crosses the sky.
-Because season is four weights in one uniform, a turn costs nothing. Blossom gives way to leaf spray by spray, each at its
-own moment, while every idle snowflake and raindrop in the pool falls as a petal.
+The opening voyage runs through a whole year, and the river is one season ahead of its banks. `journey/year.js` holds the
+hours, the weather, the speed and the free camera as tables along the river, each read through a monotone cubic by
+distance run. The hours come from *The Pillow Book*, so most of each day goes by at a threshold: under the bridge the sun
+crosses the sky.
 
-`journey/musubi.js` is the end. The boat runs down to rest at the berth, a slip is drawn, and once it is tied the hour and
-the season follow the flower:
-- The sacred tree's cards carry their centres, and one uniform (`uOpen`: a point and a radius) opens them outward from the
-  knot.
+- **The season has a front.** Every material reads its season through one function (`sfSeason` in `core/shared.js`) that
+  asks how far the place is from where the next season came ashore (`uRise`). Behind the front it is one season, ahead of
+  it another, so a tree can be in blossom to the waist.
+- **The water has its own year.** `journey/mirror.js` keeps a second environment (season, hour, weather, light) and draws
+  the mirror pass with it. While the whole river shows one season that is still one mirror pass; two are needed only while
+  a ring is open, and a machine short of time then draws them turn about.
+- **`journey/tides.js` says where** the river turns and where the land follows. The river waits a few seconds for a hand;
+  if none comes, the oar opens the ring.
+- **What falls comes from the trees it falls from.** When spring or autumn ends, `fx.js` hangs sixteen thousand petals or
+  leaves on the crowns ahead and lets each go as the front reaches it.
+
+`journey/reel.js` sails it as a film: some dozen composed shots, each with a wide and an upright framing. The moment
+somebody drags, scrolls or steers, the camera is theirs; after 14 idle seconds the next shot takes it back.
+
+`journey/musubi.js` is the end, in one shot. The boat runs down to rest at the berth, off a bare tree that stands in the
+water in full flower. A slip is drawn, the eye goes ashore with it, and once it is tied:
+- The sacred tree's cards carry their centres, and one uniform (`uOpen`: a point and a radius) opens them. Here the point
+  is four hundred metres down, so the front is all but level and the flowers climb out of the water.
+- Petals lift off the water round the island and wind in to the crown. One in thirty turns out to be a butterfly, after
+  Moritake's haiku.
+- The hour is measured, not chosen: the ridge toward the sunrise stands fifteen degrees high, and the sun clears it at
+  7:16. `main.js` marches the terrain toward the sun a few steps a frame, so there is no path of light on the water without
+  a sun to lay it.
 - The rack of cords is placed first and the tree is grown round it (`world/knots.js`), so twigs hang just beyond the slip
   and none in front of it.
 - The other slips are real. A tie sends one line to the server, `deploy/ties.sh` counts them, and the page hangs that many,
@@ -245,7 +263,7 @@ the same wind function that moves every branch and its shadow.
 ### The camera
 
 `journey/camera.js` has four modes, and the camera always stays above ground and water:
-- an orbitable follow camera, which the year's voyage frames until a hand takes it (it goes back after 14 idle seconds);
+- an orbitable follow camera, which is what a hand gets when it takes the year's film over;
 - the passenger's seat;
 - a cinematic director that cuts between composed shots;
 - a photo mode: an orbit camera, interface hidden, that exports PNGs.
@@ -270,10 +288,10 @@ and machines without WebGL 2 or with a software renderer, a film of the same yea
 river anyway). Only the picture and the sound are recorded. The title, the season cards and the poem slip are the site's
 own interface over the video, and a slip tied there counts like any other.
 
-- `pipeline/film/shots.mjs` is the shot list: where on the river each begins, and for how long.
-- `shoot.mjs` takes over the page's clock, steps it a thirtieth of a second at a time and encodes the canvas with WebCodecs.
-- `sound.mjs` sails the same shots in real time and records the mixer.
-- `cut.mjs` joins them and writes `cut.json`, the times the page needs. Every cut is made in AV1, HEVC and H.264, about 45, 50
+- `shoot.mjs` takes over the page's clock, steps the whole voyage a thirtieth of a second at a time, encodes the canvas with
+  WebCodecs, and notes when the site would have put up its cards.
+- `sound.mjs` sails the same voyage in real time and records the mixer.
+- `cut.mjs` lays the sound under the picture and writes `cut.json`, the times the page needs. Every cut is made in AV1, HEVC and H.264, about 45, 50
   and 85 MB for the whole film, and has file names of its own, so a release never changes a film somebody is watching.
 
 The page takes the smallest format the browser says it plays and falls back one at a time. The second reel is opened by the
