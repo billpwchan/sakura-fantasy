@@ -39,6 +39,9 @@ export function vigil(ask, alone) {
   let cut = null, ctx = null, on = true, begun = false, gone = false, greeted = false, last = false, ended = false, bed = null, next = 0, was = 0;
   const bell = reel(true), dawn = reel(false), sounds = {};
   dawn.classList.add('melt');
+  // seconds since the last stroke; whoever comes later that night has the greeting and the sunrise from their beginning
+  let late = 0;
+  const after = () => joya.after() - late;
   const phase = () => (((Date.now() - joya.last) / 1000) % EVERY + EVERY) % EVERY;
   const loop = () => {
     box.style.backgroundImage = `url(/still-bell-${shape()}.webp)`; // whatever the video does, the night is there
@@ -55,9 +58,9 @@ export function vigil(ask, alone) {
   // the bed goes round every thirty seconds, and gives way to the morning, which doesn't
   function sound(fade = 0.6) {
     if (!ctx || gone) return;
-    const t = ctx.currentTime, after = joya.after(), dawned = after >= 0 && sounds.dawn, buf = dawned ? sounds.dawn : sounds.night;
+    const t = ctx.currentTime, since = after(), dawned = since >= 0 && sounds.dawn, buf = dawned ? sounds.dawn : sounds.night;
     if (bed) { bed.g.gain.setTargetAtTime(0, t, fade / 3); bed.s.stop(t + fade * 2); bed = null; }
-    if (!buf || !on || document.hidden || (dawned && after > buf.duration)) return;
+    if (!buf || !on || document.hidden || (dawned && since > buf.duration)) return;
     const s = ctx.createBufferSource(), g = ctx.createGain();
     s.buffer = buf;
     // the file is longer than its thirty seconds at both ends, so that no decoder's padding falls inside the ring
@@ -65,11 +68,11 @@ export function vigil(ask, alone) {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(1, t + fade);
     s.connect(g).connect(ctx.destination);
-    s.start(t, dawned ? after : PAD + phase());
+    s.start(t, dawned ? since : PAD + phase());
     bed = { s, g };
   }
   // seconds to the next stroke, or Infinity when none is to come
-  const toStroke = () => { const a = joya.after(); return a >= 0 || a < -EVERY * STROKES ? Infinity : EVERY - phase(); };
+  const toStroke = () => { const a = after(); return a >= 0 || a < -EVERY * STROKES ? Infinity : EVERY - phase(); };
   function strokes() {
     const to = toStroke();
     if (to > 0.8 || performance.now() < next || !ctx || !sounds.stroke || !on) return;
@@ -82,7 +85,7 @@ export function vigil(ask, alone) {
   // the picture may fall behind the clock after a stall or a sleep: it is put right only when somebody would see it
   function align(force) {
     if (gone) return;
-    const v = last ? dawn : bell, want = last ? joya.after() : phase(), off = Math.abs(v.currentTime - want);
+    const v = last ? dawn : bell, want = last ? after() : phase(), off = Math.abs(v.currentTime - want);
     if (v.readyState && (force || (off > 0.6 && off < EVERY - 0.6))) v.currentTime = want;
     if (v.paused && !v.ended && !document.hidden) v.play().catch(() => {});
   }
@@ -90,7 +93,7 @@ export function vigil(ask, alone) {
   function fetchDawn() {
     if (dawn.src || !cut) return;
     src(dawn, (kind) => `${BASE}${shape()}-dawn.${cut.v}${kind}.mp4`);
-    file(`${BASE}dawn.${cut.v}.m4a`).then((b) => ctx && decode(b)).then((b) => { sounds.dawn = b; if (joya.after() >= 0) sound(1.5); });
+    file(`${BASE}dawn.${cut.v}.m4a`).then((b) => ctx && decode(b)).then((b) => { sounds.dawn = b; if (after() >= 0) sound(1.5); });
   }
   function morning() {
     if (last || !cut || gone) return;
@@ -112,7 +115,7 @@ export function vigil(ask, alone) {
 
   function tick() {
     if (gone) return;
-    const t = joya.after(); // before the count goes up, or the stroke would be counted and not heard
+    const t = after(); // before the count goes up, or the stroke would be counted and not heard
     strokes();
     joya.update();
     if (t > -45) fetchDawn();
@@ -156,11 +159,12 @@ export function vigil(ask, alone) {
     await ui.ready();
     unlock();
     joya.begin();
+    late = Math.max(0, joya.after());
     begun = true;
     performance.mark('in');
     sound(1.5);
     align(true);
-    if (joya.after() >= 0) film.then(fetchDawn); // somebody late has the greeting and the sunrise too
+    if (after() >= 0) film.then(fetchDawn); // somebody late has the greeting and the sunrise too
     if (alone) ui.root.append(button);
     tick();
     ui.open();
@@ -177,8 +181,8 @@ export function vigil(ask, alone) {
     // the river is ready: it comes up inside the same shot, clear of a stroke, or after the sunrise has been seen to its end
     async handOver(river) {
       await entered;
-      while (joya.after() < 0 && (toStroke() < 4 || phase() < 0.5)) await wait(0.2);
-      const night = joya.after() < 0;
+      while (after() < 0 && (toStroke() < 4 || phase() < 0.5)) await wait(0.2);
+      const night = after() < 0;
       if (!night) while (cut && !ended) await wait(0.25);
       const dark = () => {
         gone = true;

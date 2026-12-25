@@ -81,7 +81,7 @@
 
 每到一处，都会展开一张章节卡，上面是一首为此地、此季挑选的古典俳句。
 
-手机上打开，先看到的是同一年航程的影片：点了就放，最后同样抽一枚签来系。想在手机上直接跑 3D，在地址后面加 `?live`。
+点下标题船就出发：3D 的河还在加载时，先放同一条河的影片，加载好了自动换上。手机上会一直放影片到最后，同样抽一枚签来系。想在手机上直接跑 3D，在地址后面加 `?live`。
 
 其中 13 个场景可以免费下载 **[4K 壁纸](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-4k)**（3840×2160，渲染器直出），另有十张 **[冬天的](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-winter)**，和十一张 **[从四季录像里挑的](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-seasons)**，其中两组是同一个镜头隔了一季。
 

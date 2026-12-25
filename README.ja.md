@@ -81,7 +81,7 @@
 
 それぞれの場所に着くと、その場所と季節にふさわしい古典の俳句が章の扉として開く。
 
-スマートフォンでは、同じ一年の旅を映像で見せる。すぐに始まり、終わりには同じように御籤を結ぶ。`?live` を付ければ、そのまま 3D で乗ることもできる。
+題字を押せばすぐに舟が出る。3D の川の支度ができるまでは同じ川の映像が流れ、できたところで入れ替わる。スマートフォンでは映像のまま最後まで進み、終わりには同じように御籤を結ぶ。`?live` を付ければ、そのまま 3D で乗ることもできる。
 
 このうち 13 の場面は **[4K 壁紙](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-4k)**（3840×2160、レンダラーからそのまま）として無料でダウンロードできる。冬の 10 枚は **[こちら](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-winter)**。四季の映像から選んだ 11 枚は **[こちら](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-seasons)**（うち 2 組は同じカットの季節違い）。
 
