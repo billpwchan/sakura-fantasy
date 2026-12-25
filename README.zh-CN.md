@@ -91,7 +91,7 @@
 
 `https://sakura.billpwchan.art/?wallpaper` 没有界面也没有声音，专门放在桌面最底下。画面跟着你电脑的时间走：清晨是浅滩上的雾，上午是樱花道，傍晚到鸟居，天黑以后漂在点着灯笼的湖上；季节也跟着日期换，十二月到二月下雪。每一分半换一个镜头，每秒 30 帧。
 
-- **Windows：** 在 [Lively Wallpaper](https://github.com/rocksdanister/lively)（免费、开源）里添加壁纸，填上面的地址。
+- **Windows：** 在 [Lively Wallpaper](https://github.com/rocksdanister/lively)（免费、开源）里添加壁纸，填上面的地址。想不联网也能用，就下载[离线包](https://github.com/billpwchan/sakura-fantasy/releases/tag/live-wallpaper-2)（131 MB），把 zip 拖进 Lively；用 Wallpaper Engine 的话先解压，再在它的编辑器里选 `index.html`。
 - **Mac：** 在 [Plash](https://sindresorhus.com/plash)（免费）里把这个地址加成网站。
 - `&south` 是南半球的季节；`&s=0` 到 `3` 固定季节，`&h=17.5` 固定钟点，`&w=snow` 固定天气。
 

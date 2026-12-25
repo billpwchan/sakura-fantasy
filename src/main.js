@@ -330,7 +330,7 @@ async function boot() {
     else reel.begin(YEAR_START);
   }
   else if (ctl.autoTime) env.setHours(journey.hourAt(), true);
-  const wall = params.has('wallpaper') ? new Wallpaper(params, { journey, env, director, pipe, ctl, sound }) : null;
+  const wall = params.has('wallpaper') ? new Wallpaper(params, { journey, env, director, pipe, ctl, sound, trees, placed: world.trees }) : null;
   if (wall) document.body.classList.add('wallpaper');
   env.update(0, true);
 

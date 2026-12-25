@@ -3,7 +3,10 @@
 // avenue in the morning, the gates towards dusk, the lake of lanterns at night. One long shot after another, thirty
 // frames a second. ?wallpaper&south turns the seasons round; &s= &h= &w= hold a season, an hour or the weather. Packed
 // for Wallpaper Engine and Lively (wallpaper/build.mjs) it has the same choices as options, and sound if asked for.
+import * as THREE from 'three';
 import { smoothstep } from '../lib/math.js';
+import { terrainHeight } from '../world/layout.js';
+import { Thicket } from './thicket.js';
 
 const SHOT = 90, DIP = 1.8; // seconds
 const SPEED = 1.3; // m/s, about a quarter of the voyage's
@@ -13,11 +16,13 @@ const RIVER = [[0.42, 0.24, 0.17, 17], [-0.5, -0.3, 0.3, 27], [2.62, 2.8, 0.13, 
 // the gorge is narrow: the camera keeps to the channel, or it stands in the bamboo
 const GORGE = [[0.2, 0.05, 0.16, 17], [2.95, 3.12, 0.12, 20], [-0.12, 0.04, 0.34, 28]];
 const LAKE = [[-1.3, -1.62, 0.13, 23], [-1.95, -1.7, 0.24, 34], [0.3, 0.1, 0.16, 18]];
+const eye = new THREE.Vector3(), look = new THREE.Vector3(), boat = new THREE.Vector3();
 const PIXELS = 3.4e6; // sharp enough on a Retina screen, and at thirty frames the fans stay quiet
 
 export class Wallpaper {
-  constructor(params, { journey, env, director, pipe, ctl, sound }) {
+  constructor(params, { journey, env, director, pipe, ctl, sound, trees, placed }) {
     Object.assign(this, { params, journey, env, director, pipe, ctl, sound });
+    this.thicket = new Thicket(trees.userData.species, placed);
     this.t = 0;
     this.gap = 30; // ms between frames
     this.pixels = PIXELS;
@@ -29,6 +34,8 @@ export class Wallpaper {
     pipe.lockScale = true;
     this.fit();
     addEventListener('resize', () => this.fit());
+    // the voyage's keys do nothing here: one press of C would leave every later shot on the boat's boards
+    addEventListener('keydown', (e) => e.stopImmediatePropagation(), true);
     this.place();
     // whoever holds the options hands them over now, and again whenever one is moved
     window.wallpaperReady?.((o) => this.set(o));
@@ -77,23 +84,49 @@ export class Wallpaper {
 
   fit() { this.pipe.setScale(Math.min(1, Math.sqrt(this.pixels / (innerWidth * innerHeight * this.pipe.dpr ** 2)))); }
 
-  // the stretch of river whose hour this is, somewhere along it so that a morning is not one view repeated
+  // the stretch of river whose hour this is, somewhere along it so that a morning is not one view repeated, and a view
+  // of it that no branch gets in the way of: nobody can step aside from a wallpaper
   place() {
-    const J = this.journey, h = this.hours();
-    let f = 0.9 + Math.random() * 0.05; // after nightfall, among the lanterns
-    if (h > 5.75 && h < 20.5) {
-      let a = 0, b = 0.92;
-      for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (J.hourAt(m) < h) a = m; else b = m; }
-      f = Math.max(0.004, a + (Math.random() - 0.5) * 0.05);
+    const J = this.journey;
+    let best = null;
+    for (let i = 0; i < 14 && !(best?.lost <= 1); i++) {
+      const s = this.stretch() * J.total, { z } = J.sample(s, {});
+      let view = this.next(s > J.orbitS - 40 ? LAKE : (z < -1120 && z > -1760) || i > 7 ? GORGE : RIVER); // (which is clear wherever the trees close in)
+      if (i % 2) view = [-view[0], -view[1], view[2], view[3]]; // from over the other shoulder
+      const lost = this.lost(s, view);
+      if (!best || lost < best.lost) best = { s, z, view, lost };
     }
-    J.jump(f * J.total);
+    J.jump(best.s);
     J.speed = SPEED;
-    const { z } = J.sample(J.s, {});
-    if (this.ctl.autoWeather) this.env.setWeather(J.weatherAt(z, this.ctl.season));
+    if (this.ctl.autoWeather) this.env.setWeather(J.weatherAt(best.z, this.ctl.season));
     this.env.update(0, true);
-    this.view = this.next(J.s > J.orbitS - 40 ? LAKE : z < -1120 && z > -1760 ? GORGE : RIVER);
+    this.view = best.view;
     this.frame();
     this.director.first = true;
+  }
+
+  stretch() {
+    const J = this.journey, h = this.hours();
+    if (h <= 5.75 || h >= 20.5) return 0.9 + Math.random() * 0.05; // after nightfall, among the lanterns
+    let a = 0, b = 0.92;
+    for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (J.hourAt(m) < h) a = m; else b = m; }
+    return Math.max(0.004, a + (Math.random() - 0.5) * 0.05);
+  }
+
+  // how much a shot from here suffers from the trees along the way; more than 1 is too much: a fifth of the picture
+  // behind a branch at the lens, or the boat out of sight for a tenth of the time
+  lost(s, [a, b, pitch, dist]) {
+    const aspect = innerWidth / innerHeight, winter = this.ctl.season === 3, far = dist * (aspect < 1 ? 0.8 : 1), N = 12;
+    let near = 0, hidden = 0;
+    for (let i = 0; i <= N; i++) {
+      const { x, z, tx, tz } = this.journey.sample(s + (SPEED * SHOT * i) / N, {});
+      const yaw = Math.atan2(tx, tz) + Math.PI + a + ((b - a) * i) / N, flat = far * Math.cos(pitch);
+      eye.set(x + Math.sin(yaw) * flat, 0, z + Math.cos(yaw) * flat);
+      eye.y = Math.max(1.4 + far * Math.sin(pitch), Math.max(terrainHeight(eye.x, eye.z), 0) + 0.45);
+      const l = this.thicket.lost(eye, look.set(x + tx * 3.5, 1.6 + far * 0.04, z + tz * 3.5), boat.set(x, 1.6, z), { aspect, winter });
+      near = Math.max(near, l % 1); hidden += l >= 1 ? 1 : 0;
+    }
+    return Math.max(near / 0.2, hidden / (N + 1) / 0.1);
   }
 
   next(list) { return list[this.shot++ % list.length]; }
