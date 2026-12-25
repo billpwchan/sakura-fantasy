@@ -9,4 +9,8 @@
 !*.md
 !package.json
 !.gitignore
+# drawn or regraded by hand: nothing can make these again
+!boat/tex/*_color.jpg
+!boat/tex/chochin_paper.png
+!figs/eri_kanji.png
 node_modules/
