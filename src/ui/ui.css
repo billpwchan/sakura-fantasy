@@ -268,7 +268,7 @@ button:focus-visible { outline: 1px solid var(--paper-dim); outline-offset: 4px;
 /* key hints */
 .hints { position: fixed; left: 50%; bottom: 106px; transform: translateX(-50%); display: flex; gap: 26px; font-size: 13px; letter-spacing: 0.24em; color: var(--paper-dim); text-shadow: var(--shadow); opacity: 0; transition: opacity 1.2s; pointer-events: none !important; white-space: nowrap; }
 .hints.on { opacity: 1; }
-#ui.hidden .hints { opacity: 0; }
+#ui.hidden .hints, #ui.rite .hints { opacity: 0; }
 .hints kbd { font-family: var(--en); font-size: 13px; letter-spacing: 0.1em; color: var(--paper); border-bottom: 1px solid var(--paper-faint); padding: 0 2px 1px; margin-right: 8px; }
 
 /* ------------------------------------------------------------ photo mode */

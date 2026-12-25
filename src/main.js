@@ -533,8 +533,9 @@ async function boot() {
     U.uTime.value = clock.t;
 
     // steering and speed from the keyboard
-    journey.steer = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
-    journey.thrust = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
+    const free = !ui.root.classList.contains('pre'); // not from behind the loader
+    journey.steer = !free ? 0 : (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+    journey.thrust = !free ? 0 : (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
     if (ctl.year) {
       // whoever steers has the camera too, and keeps it until some time after the last stroke
       if (journey.steer || journey.thrust) { director.idle = 0; if (reel.on && director.mode === 'shot') director.release(); }

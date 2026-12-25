@@ -244,7 +244,8 @@ crosses the sky.
 
 `journey/reel.js` sails it as a film: some dozen composed shots, each with a wide and an upright framing. The passenger is never
 shown from in front: her umbrella comes between (`world/boat.js`), in every shot and for a free camera too. The moment
-somebody drags, scrolls or steers, the camera is theirs; after 14 idle seconds the next shot takes it back.
+somebody drags, scrolls or steers, the camera is theirs; after 14 idle seconds the next shot takes it back. A photograph
+keeps the framing of the shot it was entered from, until a hand turns it round whatever the shot was looking at.
 
 `journey/musubi.js` is the end, in one shot. The boat runs down to rest at the berth, off a bare tree that stands in the
 water in full flower. A slip is drawn, the eye goes ashore with it, and once it is tied:

@@ -38,7 +38,7 @@ export class Mirror {
   season(i, { hour = null, lag = 0, weather = null } = {}) {
     this.env.setSeason(i);
     this.hour = hour; this.lag = lag; this.weather = weather;
-    this.sync(true);
+    this.sync(true).update(0, true); // at once: nobody is looking at it, or the picture has cut
   }
 
   sync(snap = false) {

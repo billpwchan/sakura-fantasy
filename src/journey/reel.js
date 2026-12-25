@@ -10,12 +10,12 @@ const ease = (a, b, t) => { const u = clamp((t - a) / (b - a), 0, 1); return u *
 const slow = (a, b, t) => { const u = clamp((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
 
 // a view from the boat: metres to its right, above the water, ahead of it. from, to: [[eye], [look], field]
-const pan = (from, to, a, b, e = slow) => (t, o) => {
+const pan = (from, to, a, b, e = slow) => Object.assign((t, o) => {
   const k = e(a, b, t);
   o.boat(lerp(from[0][0], to[0][0], k), lerp(from[0][1], to[0][1], k), lerp(from[0][2], to[0][2], k), o.pos);
   o.boat(lerp(from[1][0], to[1][0], k), lerp(from[1][1], to[1][1], k), lerp(from[1][2], to[1][2], k), o.look);
   o.fov = lerp(from[2], to[2], k);
-};
+}, { rides: true });
 // a view that stands still in the valley while the boat goes by: x, y, z
 const stand = (from, to, a, b, e = slow) => (t, o) => {
   const k = e(a, b, t);
@@ -105,7 +105,7 @@ export class Reel {
     if (j.target > 0) j.speed = s.speed;
     this.pace = s.speed;
     const run = (f) => (state, pos, look) => { this.o.pos = pos; this.o.look = look; f(this.t, this.o); state.fov = this.o.fov; };
-    this.director.play({ frame: run(s.wide), tall: run(s.tall || s.wide), ease: 0, fov: 45, reel: true });
+    this.director.play({ frame: run(s.wide), tall: run(s.tall || s.wide), ease: 0, fov: 45, reel: true, rides: !!(this.camera.aspect < 1 && s.tall || s.wide).rides });
   }
 
   // a hand has taken the camera: the voyage goes on under it, at its own pace
@@ -124,16 +124,16 @@ export class Reel {
     if (!this.live) return;
     const d = this.director;
     if (this.on) {
-      if (d.mode === 'photo') return;
-      if (d.mode !== 'shot') { this.leave(); return; }
+      if (d.mode !== 'shot' && d.mode !== 'photo') { this.leave(); return; }
       // the shot waits with the boat: behind the loader, and whenever the voyage is stopped
       const run = this.journey.target > 0 || this.i >= SHOTS.length ? 1 : 0;
       this.go = (this.go ?? run) + (run - (this.go ?? run)) * (1 - Math.exp(-dt * 2.5));
-      this.t += dt * this.go;
+      if (d.mode !== 'photo') this.t += dt * this.go;
       // the picture turns with the river, not with every swing of the bow
       let dh = this.journey.pose.heading - this.h;
       dh = Math.atan2(Math.sin(dh), Math.cos(dh));
       this.h += dh * (1 - Math.exp(-dt * 0.9));
+      if (d.mode === 'photo') return;
       if (this.t >= SHOTS[this.i].sec) {
         // never back up the river: the boat may have been sailed on under a photograph
         const z = this.journey.pose.z;

@@ -161,7 +161,8 @@ function conCard(p, T, roll, h, cell, [ub, vb], lobe) {
 
 // shading for blossom cards: each lobe of the crown is lit as its own cumulus, set into the crown's overall dome;
 // aux.x is how far out a card sits (inner cards fall into shade), aux.y the cell plus a random hash
-function emitBlossom(leaf, R, cards, cells = 4) {
+// dome: how much of the light the whole crown decides; flat: how much wider than high a lobe is
+function emitBlossom(leaf, R, cards, cells = 4, dome = 0.6, flat = 1) {
   const C = V();
   for (const k of cards) C.add(k.c);
   C.multiplyScalar(1 / cards.length);
@@ -182,7 +183,8 @@ function emitBlossom(leaf, R, cards, cells = 4) {
     const crownShell = clamp(e.length(), 0, 1);
     lo.subVectors(k.c, l.c);
     const lobeShell = clamp(lo.length() / Math.max(l.r, 0.3), 0, 1);
-    const shade = e.normalize().multiplyScalar(0.6).addScaledVector(lo.normalize(), 0.5).addScaledVector(UP, 0.45).normalize();
+    lo.y *= flat;
+    const shade = e.normalize().multiplyScalar(dome).addScaledVector(lo.normalize(), 0.5).addScaledVector(UP, 0.45).normalize();
     const shell = clamp(0.1 + 0.55 * crownShell + 0.45 * lobeShell, 0, 1);
     leaf.card(k.c, k.T, k.B, k.h, shade, [shell, (k.cell + R.next() * 0.999) / cells]);
   }
@@ -523,7 +525,7 @@ function pine(seed, lod = false) {
       cards.push(conCard(p, T, R.range(0.7, 1.0) * (R.next() < 0.5 ? 1 : -1), h * 0.9, 1 - cell, PINE_BASE, lobe));
     }
   });
-  emitBlossom(leaf, R, cards);
+  emitBlossom(leaf, R, cards, 4, 0.12, 5); // each pad is a cloud of its own: lit, and snowed on, from above
   return { wood: wood.build(), leaf: leaf.build() };
 }
 
