@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://sakura.billpwchan.art/"><img src="docs/media/hero.webp" width="100%" alt="夜明けの桜の下を、提灯をともした苫舟がゆく。低い陽が川面に映る"></a>
+<a href="https://sakura.billpwchan.art/"><img src="docs/media/hero.webp" width="100%" alt="画面いっぱいの桜。しずくがひとつ落ちて、それが川面だとわかる。岸は雪、苫舟がゆき、花が水から枝へのぼる"></a>
 
 <h1>桜幻想 &nbsp;<sub><i>Sakura Fantasy</i></sub></h1>
 

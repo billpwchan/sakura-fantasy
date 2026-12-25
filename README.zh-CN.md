@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://sakura.billpwchan.art/"><img src="docs/media/hero.webp" width="100%" alt="黎明时分，一艘苫船在樱花树下漂行，船头灯笼已点亮，低斜的阳光洒在水面"></a>
+<a href="https://sakura.billpwchan.art/"><img src="docs/media/hero.webp" width="100%" alt="满屏樱花，一滴水落下，才看出是河面。岸上是雪，苫船驶过，花从水里爬上枝头"></a>
 
 <h1>桜幻想 &nbsp;<sub><i>Sakura Fantasy</i></sub></h1>
 

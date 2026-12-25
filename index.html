@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sakura.billpwchan.art/">
 <meta property="og:title" content="桜幻想 · Sakura Fantasy">
-<meta property="og:description" content="一舟、四季、千灯 — a boat journey through four seasons, rendered live in the browser.">
+<meta property="og:description" content="Snow on the banks, blossom in the water: a boat journey through four seasons, drawn live in your browser.">
 <meta property="og:image" content="https://sakura.billpwchan.art/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -207,7 +207,7 @@
 <canvas id="c" tabindex="0"></canvas>
 <div id="load"><div class="still"><picture><source media="(orientation: portrait)" srcset="/still-tall.webp"><img src="/still-wide.webp" alt="" fetchpriority="high" onload="this.className='on'"></picture><video muted playsinline loop disablepictureinpicture tabindex="-1" onplaying="this.className='on'"></video></div><div class="boot">桜幻想</div></div>
 <script>
-/* the valley takes a while to come down, so the title opens on a film of it: one stretch of river, four seasons. The still stays for whoever saves data, asked for less motion, or cannot play it */
+/* the valley takes a while to come down, so the title opens on a film of it: snow on the banks, blossom in the water, and the one catching up with the other. The still stays for whoever saves data, asked for less motion, or cannot play it */
 (function () {
   var v = document.querySelector('#load video'), c = navigator.connection || {};
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || c.saveData || /2g/.test(c.effectiveType || '') || /[?&](?!ref|utm_|joya|intro|live|film|year(?!=1))\w/.test(location.search)) { v.remove(); return; }

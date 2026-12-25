@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://sakura.billpwchan.art/"><img src="docs/media/hero.webp" width="100%" alt="A reed-roofed boat drifts under cherry trees at dawn, its lantern lit, the low sun on the water"></a>
+<a href="https://sakura.billpwchan.art/"><img src="docs/media/hero.webp" width="100%" alt="Blossom fills the picture; a drop falls, and it is a river. The banks lie under snow, a boat goes by, and the flowers climb out of the water into the branches"></a>
 
 <h1>桜幻想 &nbsp;<sub><i>Sakura Fantasy</i></sub></h1>
 

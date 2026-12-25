@@ -234,12 +234,16 @@ crosses the sky.
 - **The water has its own year.** `journey/mirror.js` keeps a second environment (season, hour, weather, light) and draws
   the mirror pass with it. While the whole river shows one season that is still one mirror pass; two are needed only while
   a ring is open, and a machine short of time then draws them turn about.
+- **It opens on still water.** For three seconds the surface is glass and mirrors at almost full strength, so blossom fills
+  the picture as if the eye were turned up into a tree. Then a drop falls, and behind its ring the river is a river
+  (`uStill` in `world/water.js`).
 - **`journey/tides.js` says where** the river turns and where the land follows. The river waits a few seconds for a hand;
   if none comes, the oar opens the ring.
 - **What falls comes from the trees it falls from.** When spring or autumn ends, `fx.js` hangs sixteen thousand petals or
   leaves on the crowns ahead and lets each go as the front reaches it.
 
-`journey/reel.js` sails it as a film: some dozen composed shots, each with a wide and an upright framing. The moment
+`journey/reel.js` sails it as a film: some dozen composed shots, each with a wide and an upright framing. The passenger is never
+shown from in front: her umbrella comes between (`world/boat.js`), in every shot and for a free camera too. The moment
 somebody drags, scrolls or steers, the camera is theirs; after 14 idle seconds the next shot takes it back.
 
 `journey/musubi.js` is the end, in one shot. The boat runs down to rest at the berth, off a bare tree that stands in the
