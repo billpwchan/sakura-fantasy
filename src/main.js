@@ -429,7 +429,7 @@ async function boot() {
       fx.shake(clock.t, at, tree.r * 0.55, kind, kind === 0 ? 1 : kind === 3 ? 0.16 : kind === 1 ? 0.6 : 1);
       sound.event('shake', { dist: d, snow: kind === 2 });
     },
-    onBell(d) { sound.event('bell', { dist: d, which: 0 }); },
+    onBell(d) { if (!joya || joya.done) sound.event('bell', { dist: d, which: 0 }); }, // on the last night only the hour strikes it, or the 108 would not come out
   });
 
   // spring lets go of its blossom and autumn of its leaves, from the very trees the next season reaches
