@@ -84,7 +84,14 @@ flowchart LR
 The canvas is drawn at a **render scale** between 0.5 and 1.0 of device pixels. On a 4K screen at 2×, resolution
 is most of what reads as sharpness, so the governor (in `pipeline.js`) keeps the scale as high as frames allow. It
 judges full 1.5 s windows of frame times, by their p90 and their share of missed frames:
-- Behind the loader it draws the opening view a few times and starts from the scale that view can hold, never below 0.7×.
+- Behind the loader or the film it times the opening view at full size and at the smallest. The two tell what goes by the
+  pixel and what does not: on this river three quarters of a frame go into shapes (10 to 14 million triangles with the
+  mirror and the shadows), so a slow machine gains little from fewer pixels.
+- Over 22 ms at the smallest size, `lighten()` leaves shapes out instead: lighter trees nearer by, shadows every sixth
+  frame, the mirror every second one. Side by side the two pictures can hardly be told apart.
+- Still over 70 ms after that, timed three times over five seconds because the machine may only have been busy, the
+  river does not take over: the film plays on to its end. `?live` insists on the river.
+- Behind the film the river draws one frame every 0.6 s, so what comes down reaches the graphics card and the film stays smooth.
 - It then waits 6 s, while shaders compile and the GPU raises its clocks.
 - When p90 is over budget it steps the scale down by 12%; when only a few frames miss, by 5%, so it settles just under
   what the GPU holds instead of well below it.

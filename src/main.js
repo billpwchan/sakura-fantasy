@@ -530,11 +530,17 @@ async function boot() {
   const soundState = { seasonW: env.seasonW, season: 0, hours: 12, z: 0, night: 0, daylight: 1, rain: 0, snow: 0, wind: 0, mist: 0, speed: 0, oarPhase: 0, lake: false, fall: 1e4, fallPan: 0 };
   const fallAt = waterfall.userData.base, right = new THREE.Vector3();
 
-  let last = performance.now();
+  let last = performance.now(), over = false, rest = false;
+  let next = 0; // one loop, whoever asks for its next turn
+  const again = () => { cancelAnimationFrame(next); next = requestAnimationFrame(frame); };
+  const wake = () => { if (!rest) return; rest = false; last = performance.now(); again(); };
   const clock = { t: 0 };
   function frame(now) {
+    if (over) return;
+    // behind a film a frame now and then is enough: what has come down goes to the graphics card, and the film runs smoothly
+    if (rest && now - last < 600) { setTimeout(() => { if (rest) again(); }, 100); return; }
     // a wallpaper takes every second frame of a 60 Hz screen, unless it was asked for more
-    if (wall && now - last < wall.gap) { requestAnimationFrame(frame); return; }
+    if (wall && now - last < wall.gap) { again(); return; }
     // a frame's timestamp is when it began, which can be before the clock read at the end of a long boot: never
     // let time run backwards (eased values would overshoot their bounds)
     const dtMs = Math.max(0, Math.min(100, now - last));
@@ -632,7 +638,7 @@ async function boot() {
       // copied out in the frame it was drawn, before the drawing buffer is cleared
       ui.stamp(canvas).toBlob((b) => res(b), 'image/png');
     }
-    pipe.govern(dtMs);
+    if (!rest) pipe.govern(dtMs);
 
     if (sound.on) {
       const S = soundState;
@@ -647,12 +653,12 @@ async function boot() {
       sound.update(dt, S);
     }
     ui.update(now);
-    requestAnimationFrame(frame);
+    again();
   }
 
   window.__sf = { SHOTS, year, tides, mirror, reel, musubi, env, camera, pipe, scene, U, journey, director, boat, app, fx, ui, sound, terrainHeight, wall, THREE };
   await warmShaders(pipe, scene, camera);
-  ui.attach(app);
+  if (!first) ui.attach(app);
   if (direct) {
     ui.skip();
   } else {
@@ -660,11 +666,32 @@ async function boot() {
     journey.target = 0;
     journey.speed = 0;
   }
-  requestAnimationFrame(frame);
+  again();
+  if (!document.hidden) {
+    for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r));
+    const relist = () => { for (let i = 0; i < 6; i++) trees.userData.update(camera, pipe.detail); };
+    pipe.gauge(relist);
+    if (first && !params.has('live')) for (let k = 0; k < 2 && pipe.slow; k++) { rest = true; await new Promise((r) => setTimeout(r, 2500)); pipe.stillSlow(relist); }
+  }
+  if (first) {
+    if (pipe.slow && !params.has('live')) { // the film runs smoothly anywhere: here it is the better river, to its end
+      over = true;
+      const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info');
+      window.__gpu = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : '';
+      performance.mark('slow');
+      canvas.remove();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      first.stay();
+      return;
+    }
+    ui.attach(app);
+    rest = true;
+  }
   // the scans at full detail stream in behind the opening and take over near the camera when they land; a phone's
   // screen gains nothing from them, so touch devices keep the quick tier (?tier=hi|lo overrides)
   const tier = params.get('tier') || (matchMedia('(pointer: coarse)').matches ? 'lo' : 'hi');
-  if (tier === 'hi') {
+  if (tier === 'hi' && pipe.thrift === 1) {
     const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     // the boat first: it is in every frame
     loadBoatHi(renderer)
@@ -674,15 +701,12 @@ async function boot() {
       .then((hi) => props.userData.upgrade(hi, pipe.reflection, aniso))
       .catch((e) => console.warn('[sf] full-detail props unavailable', e));
   }
-  if (!document.hidden) {
-    for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r));
-    pipe.gauge();
-  }
   performance.mark('ready');
   if (direct) { performance.mark('in'); performance.mark('live'); }
   else if (first) {
     if (joya) await fetch('./assets/audio/bonsho_1.mp3').then((r) => r.arrayBuffer()).catch(() => {}); // the next stroke is the river's own
     const taken = await first.handOver((at) => {
+      wake();
       performance.mark('live');
       sound.start(first.ctx);
       ctl.sound = first.sound;
@@ -703,6 +727,7 @@ async function boot() {
 
   async function setSail() {
     await ui.ready();
+    wake();
     performance.mark('in');
     performance.mark('live');
     sound.start(first?.ctx);

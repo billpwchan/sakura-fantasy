@@ -690,7 +690,7 @@ export class UI {
 
   // ------------------------------------------------------------ per-frame state (throttled)
   update(now) {
-    if (now - this.lastUpdate < 120) return;
+    if (!this.app || now - this.lastUpdate < 120) return;
     this.lastUpdate = now;
     const { journey: j, env, ctl, director } = this.app;
     const f = j.progress;

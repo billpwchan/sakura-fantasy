@@ -9,6 +9,8 @@ export const LAYER_FX = 2; // transparent effects, drawn after the water, not re
 export const LAYER_NOREFL = 3; // opaque but skipped by the mirror pass (grass, small props)
 export const LAYER_FXREFL = 4; // effects that glow (lanterns, wisps, fireflies, fireworks): also drawn in the mirror
 
+const SLOW = 70; // ms a frame
+
 export class Pipeline {
   constructor(canvas) {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: true, alpha: false, preserveDrawingBuffer: false });
@@ -75,6 +77,8 @@ export class Pipeline {
     this.clock = 0;
     this._sorted = new Float32Array(90);
     this.shadowEvery = 1;
+    this.mirrorEvery = 1;
+    this.slow = false;
     this.thrift = 1;
     this.rescue = new Rescue(this, () => this.lighten());
     this.frame = 0;
@@ -179,31 +183,53 @@ export class Pipeline {
     this.setScale(this.preProbe);
   }
 
-  // what a machine still short of 30 fps at the lowest scale can do without: a smaller mirror, the sun's shadows
-  // redrawn every third frame, lighter trees closer by, and less multisampling
+  // Three quarters of a frame's time goes into the shapes, not the pixels, so fewer pixels alone never saved a slow
+  // machine. This leaves out what the eye misses least: trees turn to their lighter forms sooner, the sun's shadows are
+  // drawn every sixth frame, the river's mirror every second one
   lighten() {
-    this.thrift = 0.6;
-    this.shadowEvery = 3;
+    if (this.thrift < 1) return;
+    this.thrift = 0.3;
+    this.shadowEvery = 6;
+    this.mirrorEvery = 2;
     this.reflScale = 0.3;
     this.rtOpaque.dispose();
     this.rtOpaque.samples = 2;
     this.applyScale();
   }
 
-  // Before anybody is looking: the opening view drawn a few times, each waited for, to begin at about the scale this
-  // machine holds. Starting at full size and stepping down cost the first half minute its smoothness. Roughly half of a
-  // frame's time goes by the pixel
-  gauge() {
-    if (this.lockScale || !this.last) return;
+  // One frame, drawn and waited for: the quickest of a few, for whatever else the machine is busy with only ever adds
+  time(relist) {
     const gl = this.renderer.getContext(), px = new Uint8Array(4);
     const draw = () => { this.render(...this.last); this.renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+    relist(); // the trees take their forms again, for they are chosen by how large the picture is
     draw();
-    const t0 = performance.now();
-    let n = 0;
-    while (n < 6 && (n < 1 || performance.now() - t0 < 200)) { draw(); n++; }
-    this.gauged = (performance.now() - t0) / n;
-    const still = this.gauged * 0.5, room = Math.max(0, 14 - still);
-    this.setScale(this.scale * Math.min(1, Math.max(0.7, Math.sqrt(room / still)))); // the governor does the rest
+    let best = Infinity;
+    for (let n = 0, t0 = performance.now(); n < 8 && (n < 2 || performance.now() - t0 < 160); n++) { const t = performance.now(); draw(); best = Math.min(best, performance.now() - t); }
+    window.__ms = this.gauged = best;
+    return best;
+  }
+
+  // Before anybody is looking: the opening view timed at full size and at the smallest. The two tell what goes by the
+  // pixel and what does not, and so where to begin. `slow` is a machine that would show the river as a row of stills
+  // whatever is left out; it may only have been busy, so it is asked again (stillSlow)
+  gauge(relist) {
+    if (this.lockScale || !this.last) return;
+    const top = this.scale, full = this.time(relist);
+    if (full < 12) return;
+    this.setScale(this.minScale);
+    let low = this.time(relist);
+    this.fill = Math.max(0.5, (full - low) / (top * top - this.scale * this.scale));
+    if (low > 22) { this.lighten(); low = this.time(relist); }
+    if (!(this.slow = low > SLOW)) this.sharpen(low);
+  }
+  stillSlow(relist) {
+    const low = this.time(relist);
+    if (!(this.slow = low > SLOW)) this.sharpen(low);
+    return this.slow;
+  }
+  sharpen(low) { // the governor does the rest
+    const still = Math.max(0, low - this.fill * this.scale * this.scale);
+    this.setScale(Math.sqrt(Math.max(14 - still, still * 0.3) / this.fill));
   }
 
   setScale(s) {
@@ -239,7 +265,7 @@ export class Pipeline {
     if (opts.reflect !== false) {
       const camY = camera.position.y;
       const seen = (1 << 0) | (1 << LAYER_FXREFL);
-      if (camY > 0.05) opts.mirror ? opts.mirror.render(this.reflection, r, scene, camera, seen) : this.reflection.render(r, scene, camera, seen);
+      if (camY > 0.05 && this.frame % this.mirrorEvery === 0) opts.mirror ? opts.mirror.render(this.reflection, r, scene, camera, seen) : this.reflection.render(r, scene, camera, seen);
     }
 
     // opaque world, multisampled

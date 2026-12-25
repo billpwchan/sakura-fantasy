@@ -180,7 +180,7 @@
   var gpu = function () {
     try {
       var c = document.querySelector('canvas'), g = c && window.__sf && c.getContext('webgl2'), x = g && g.getExtension('WEBGL_debug_renderer_info');
-      var r = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '';
+      var r = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : window.__gpu || '';
       return (/swiftshader|llvmpipe|basic render|software/i.exec(r) ? 'software' : (/nvidia|radeon|amd|intel|apple|adreno|mali|powervr|xclipse|maleoon/i.exec(r) || [navigator.gpu ? 'webgpu' : ''])[0]).toLowerCase();
     } catch (e) { return ''; }
   };
@@ -200,7 +200,7 @@
   var end = function () {
     if (sent++) return;
     var bad = performance.getEntriesByName('failed')[0];
-    send('end', '&ready=' + at('ready') + '&in=' + at('in') + '&live=' + at('live') + '&fps=' + fps + '&left=' + Math.round(performance.now() / 1000) + '&gpu=' + gpu() + '&via=' + (window.__line || '') + '&net=' + net() + short() + '&err=' + encodeURIComponent(bad ? String(bad.detail).slice(0, 140) : err));
+    send('end', '&ready=' + at('ready') + '&in=' + at('in') + '&live=' + at('live') + '&ms=' + Math.round(window.__ms || 0) + '&fps=' + fps + '&left=' + Math.round(performance.now() / 1000) + '&gpu=' + gpu() + '&via=' + (window.__line || '') + '&net=' + net() + short() + '&err=' + encodeURIComponent(bad ? String(bad.detail).slice(0, 140) : err));
   };
   addEventListener('visibilitychange', function () { if (document.hidden) end(); });
   addEventListener('pagehide', end);
