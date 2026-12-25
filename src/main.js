@@ -119,6 +119,9 @@ async function warmShaders(pipe, scene, camera) {
 }
 
 async function boot() {
+  // pictures come through image elements, which the script in index.html cannot send down the faster line as it does fetch
+  const straight = await window.__straight;
+  if (straight) THREE.DefaultLoadingManager.setURLModifier((u) => (/^(data|blob):/.test(u) ? u : new URL(u, location.href).href.replace(location.origin, straight)));
   const canvas = document.getElementById('c');
   const pipe = new Pipeline(canvas);
   const renderer = pipe.renderer;

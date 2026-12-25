@@ -48,6 +48,7 @@
   var race = Promise.any([location.origin, straight].map(function (host) {
     return ask(host + '/og.jpg', { cache: 'no-store', credentials: 'omit' }).then(function (r) { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(function () { return host; });
   })).catch(function () { return location.origin; }).then(function (host) { window.__line = host === straight ? 'tokyo' : 'edge'; return host; });
+  window.__straight = race.then(function (host) { return host === straight ? straight : ''; });
   window.fetch = function (what, how) {
     var url = new URL(what.url || what, location.href), method = (how && how.method) || what.method || 'GET';
     if (url.origin !== location.origin || method !== 'GET' || !/^\/(assets|models|district|tex|basis)\//.test(url.pathname)) return ask(what, how);
