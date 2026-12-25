@@ -15,6 +15,7 @@ pipeline/
 ├── boat/              the tomabune, built plank by plank
 ├── node/              glTF and texture processing: props, KTX2 tiers, packing (npm install here)
 ├── audio/             instruments and field recordings, cut and mastered into public/assets/audio
+├── film/              the film of the year that phones get, and every picture cut out of it
 │
 ├── skfb/   phm/       downloaded scans / Poly Haven models          (ignored)
 └── tools/ktxroot/     KTX-Software install, for toktx               (ignored)
@@ -81,7 +82,8 @@ waterline half-widths that the water shader uses to cut the hull out of the rive
 Textures go in `boat/tex`:
 - from Poly Haven: `rough_wood`, `rust_coarse_01`, `rough_linen`;
 - from ambientCG: `Wicker013`, `Rope001`, `ThatchedRoof002A`, `Paper006`;
-- a few colour maps regraded from those.
+- in the repository already: `bamboo_color`, `straw_color` and `toma_color`, regraded from those by hand, and the
+  lantern's painted paper, `chochin_paper`.
 
 All of these sources are CC0. `node/boat_ktx.sh` then packs a quick tier (shown on the first frame) and a full tier
 (streamed in after it).
@@ -114,3 +116,19 @@ python3 -m venv .venv && .venv/bin/pip install numpy scipy soundfile
 
 How the instruments were made from these recordings, and how the mix was measured, is in
 [docs/SOUND.md](../docs/SOUND.md).
+
+## 7 · Film (`film/`)
+
+The film is shot from a built copy of the site in installed Chrome, so nothing has to be fetched. It needs ffmpeg with
+libx264, libx265 and libsvtav1, and libwebp's `cwebp` and `img2webp` for the pictures.
+
+```sh
+npm run build && python3 -m http.server 5196 --directory dist &
+node pipeline/film/shoot.mjs http://127.0.0.1:5196/ .cache/shoot tall      # then the same with wide
+node pipeline/film/sound.mjs http://127.0.0.1:5196/ .cache/shoot
+node pipeline/film/cut.mjs .cache/shoot .cache/film                         # what deploy.sh sends to the server
+node pipeline/film/stills.mjs .cache/shoot                                  # loader clips, stills, link picture, README
+```
+
+The cut that is online is also kept as a [release](https://github.com/billpwchan/sakura-fantasy/releases/tag/film-my34ok31).
+How the film works is in [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md#9--the-film).

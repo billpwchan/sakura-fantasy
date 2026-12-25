@@ -296,8 +296,9 @@ own interface over the video, and a slip tied there counts like any other.
 - `shoot.mjs` takes over the page's clock, steps the whole voyage a thirtieth of a second at a time, encodes the canvas with
   WebCodecs, and notes when the site would have put up its cards.
 - `sound.mjs` sails the same voyage in real time and records the mixer.
-- `cut.mjs` lays the sound under the picture and writes `cut.json`, the times the page needs. Every cut is made in AV1, HEVC and H.264, about 45, 50
-  and 85 MB for the whole film, and has file names of its own, so a release never changes a film somebody is watching.
+- `cut.mjs` lays the sound under the picture and writes `cut.json`, the times the page needs. Every cut is made in AV1, HEVC and H.264, about 65, 75
+  and 110 MB for the whole film, and has file names of its own, so a release never changes a film somebody is watching.
+- `stills.mjs` cuts the loader's clips and stills, the link picture and the README's moving picture out of the same reels.
 
 The page takes the smallest format the browser says it plays and falls back one at a time. The second reel is opened by the
 same tap that starts the first, or an iPhone would play it without sound. The snow goes on falling until the spring reel is
@@ -306,8 +307,10 @@ really running. A film stopped from outside, by a call or a headphone, waits for
 The upright and the wide film share one sound track, so the fireworks go up from a fixed seed in every pass. An upright
 picture also has framing of its own: the camera stands further off, and the fires and the man fishing are brought into it.
 
-The files live beside the releases on the server (`/film/`), not in this repository; `deploy/deploy.sh` sends them from `.cache/film`. A copy of the site without them sails
-live everywhere.
+The files live beside the releases on the server (`/film/`), not in this repository; `deploy/deploy.sh` sends them from `.cache/film`, and
+without that folder the server keeps the film it has. The cut that is online is also a
+[release](https://github.com/billpwchan/sakura-fantasy/releases/tag/film-my34ok31): unpack it into `.cache/film` to serve it
+yourself. A copy of the site without it sails live everywhere.
 
 ## 10 · Sound
 
