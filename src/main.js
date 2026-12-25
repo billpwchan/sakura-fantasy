@@ -538,7 +538,7 @@ async function boot() {
     } else journey.cruise = 4.6;
     const pose = journey.update(dt);
     ctl.z = pose.z;
-    boat.update(dt, clock.t, pose);
+    boat.update(dt, clock.t, pose, director.mode === 'seat' ? null : camera.position);
     boat.seatView(director.mode === 'seat');
     water.uniforms.uBoatInv.value.copy(boat.inv);
     water.uniforms.uOar.value.copy(boat.oarW);

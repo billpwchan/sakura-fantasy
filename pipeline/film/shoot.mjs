@@ -30,7 +30,8 @@ await page.evaluate(() => { window.__manual = true; });
 await page.waitForTimeout(400);
 await page.evaluate(({ FPS, WAITS, SPRING }) => {
   const { pipe, ui, musubi, journey, reel, fx } = window.__sf;
-  pipe.lockScale = true; pipe.setScale(1);
+  // no hurry here: the river's mirror is drawn at full size, and nothing is spared for a slow machine
+  pipe.lockScale = true; pipe.rescue.lighten = null; pipe.reflScale = 1; pipe.setScale(1); pipe.applyScale();
   document.getElementById('ui').style.display = 'none';
   const canvas = document.getElementById('c'), dt = 1000 / FPS;
   let at = 0, log = {};

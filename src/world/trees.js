@@ -493,14 +493,14 @@ function pine(seed, lod = false) {
   const wood = new Builder(), leaf = new Builder(2);
   leaf.withCtr = true;
   if (lod) { wood.minR = lod === 2 ? 0.07 : 0.03; wood.lodSides = true; }
-  const lean = V(R.range(-0.6, 0.6), 1, R.range(-0.6, 0.6)).normalize();
-  const tr = limb(R, V(), lean, R.range(5, 7), 8, V(-lean.x * 0.6, 0.3, -lean.z * 0.6), 0.16);
+  const lean = V(R.range(-0.45, 0.45), 1, R.range(-0.45, 0.45)).normalize();
+  const tr = limb(R, V(), lean, R.range(5, 7), 8, V(-lean.x * 0.9, 0.3, -lean.z * 0.9), 0.2);
   const r0 = R.range(0.2, 0.28);
   wood.tube(tr.pts, tr.pts.map((_, i) => r0 * (i === 0 ? 1.4 : 1 - i * 0.07)), 7, 1.0);
   const pads = [];
-  for (let i = 3; i < tr.pts.length; i++) {
+  for (let i = 2; i < tr.pts.length; i++) {
     const p = tr.pts[i];
-    const a = R.next() * Math.PI * 2;
+    const a = i * 2.4 + R.range(-0.5, 0.5); // round the trunk in turn, so no side of it is bare
     const d = V(Math.cos(a), R.range(-0.05, 0.2), Math.sin(a)).normalize();
     const b = limb(R, p, d, R.range(1.4, 2.6) * (1 - i / 14), 3, V(0, 0.15, 0), 0.1);
     wood.tube(b.pts, b.pts.map((_, j) => r0 * 0.4 * (1 - j * 0.2)), 4, 1.0);
@@ -949,6 +949,17 @@ function leafMaterial(opts) {
             diffuseColor.rgb *= mix(1.0, 0.66 + 0.56 * n, away);
           }
           #endif
+          #ifdef SF_AUTUMNSWAP
+          {
+            // the same for the broadleaved trees: a spray whose gaps the mip chain has closed is one great lobed leaf
+            // on the skyline, so far off it falls apart into tufts, each with its own light
+            float away = smoothstep(-0.2, 1.4, lod);
+            vec2 q = vMapUv * 9.0 + vLeaf.y * 57.0;
+            float n = sfNoise(q) * 0.55 + sfNoise(q * 2.3 + 7.0) * 0.45;
+            a *= mix(1.0, smoothstep(0.33, 0.5, n), away);
+            diffuseColor.rgb *= mix(1.0, 0.55 + 0.9 * n, away);
+          }
+          #endif
           // a card seen edge-on is a hairline streak: let it go before it gets there
           // (the shading normals are bent toward the crown, so take the card's own plane from the derivatives)
           vec3 gN = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
@@ -1171,7 +1182,7 @@ export function createTrees(tex, ftex, placed) {
       variants: [101, 202, 303].map((sd) => sakura(sd)),
       lods: [101, 202, 303].map((sd) => sakura(sd, true).wood),
       lods2: [101, 202, 303].map((sd) => sakura(sd, 2).wood),
-      wood: woodMaterial(tex, 'sakura_bark', [0.5, 0.45, 0.45], 0.22, 'sakura', 2.33, 2.0),
+      wood: woodMaterial(tex, 'sakura_bark', [0.36, 0.32, 0.32], 0.22, 'sakura', 2.33, 2.0),
       leaf: L({ key: 'sakura', swell: 0.3, map: ftex.leaves, blossom: ftex.blossomAtlas, blossomN: ftex.blossomAtlasN, leafAtlas: ftex.sakuraLeaf, leafAtlasN: ftex.sakuraLeafN, atlas: true, stiff: 0.32, colors: [[0.12, 0.22, 0.05], [0.07, 0.16, 0.035], [0.42, 0.12, 0.035], [0.1, 0.08, 0.06], [0.5, 0.25, 0.05]], presence: [1, 1, 0.85, 0], transl: 0.45 }),
       shadow: true,
     },
@@ -1189,7 +1200,7 @@ export function createTrees(tex, ftex, placed) {
       lods: [5, 6].map((sd) => broad(sd, true).wood),
       lods2: [5, 6].map((sd) => broad(sd, 2).wood),
       // jolcham (konara, Quercus serrata) bark, scanned 1 x 2 m, drawn 0.6 x 1.2 m a tile
-      wood: woodMaterial(tex, 'jolcham_oak_bark_01', [0.92, 0.92, 0.9], 0.18, 'broad', 1.17, 1.3),
+      wood: woodMaterial(tex, 'jolcham_oak_bark_01', [0.56, 0.55, 0.52], 0.18, 'broad', 1.17, 1.3),
       leaf: L({ key: 'broad', swell: 0.35, map: ftex.leaves, blossom: ftex.broadAtlas, blossomN: ftex.broadAtlasN, photo: true, autumnSwap: true, stiff: 0.3, colors: [[1.08, 1.14, 0.78], [0.86, 0.95, 0.86], [1.0, 1.0, 1.0], [0.6, 0.52, 0.45], [1.04, 0.94, 0.9]], presence: [0.85, 1, 0.8, 0], transl: 0.6 }),
       shadow: true,
     },
@@ -1197,7 +1208,7 @@ export function createTrees(tex, ftex, placed) {
       variants: [7, 8].map((sd) => pine(sd)),
       away: [[7, 8].map((sd) => pine(sd, true).wood), [7, 8].map((sd) => pine(sd, 2).wood)],
       wood: woodMaterial(tex, 'pine_bark', [0.6, 0.52, 0.46], 0.14, 'pine', 1.67, 1.3),
-      leaf: L({ key: 'pine', swell: 0.35, map: ftex.pine, blossom: ftex.coniferAtlas, blossomN: ftex.coniferAtlasN, photo: true, stiff: 0.2, colors: [[1.0, 1.0, 0.95], [0.86, 0.94, 0.86], [0.9, 0.92, 0.82], [0.8, 0.84, 0.76]], presence: [1, 1, 1, 1], transl: 0.35, snow: 1 }),
+      leaf: L({ key: 'pine', swell: 0.35, map: ftex.pine, blossom: ftex.coniferAtlas, blossomN: ftex.coniferAtlasN, photo: true, stiff: 0.2, colors: [[1.0, 1.0, 0.95], [0.86, 0.94, 0.86], [0.9, 0.92, 0.82], [0.8, 0.84, 0.76]], presence: [1, 1, 1, 1], transl: 0.35, snow: 0.62 }),
       shadow: true,
     },
     cedar: {
