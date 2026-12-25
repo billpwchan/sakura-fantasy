@@ -37,26 +37,119 @@
   #load .boot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding-left: 0.5em; font: 800 20px 'Shippori Mincho B1', serif; letter-spacing: 0.5em; color: #f3ede2; opacity: 0.4; }
 </style>
 <script>
-/* billpwchan.art only: from mainland China the straight line to the server in Tokyo is often better than the one through
-   Cloudflare's edge, and which it is changes by network and by hour. A page whose clock is set there asks both for the
-   same 150 KB picture, and whichever delivers it first brings everything that is fetched. */
+/* billpwchan.art only: from mainland China and from Russia the way through Cloudflare's edge often opens quickly and then
+   carries almost nothing, and the straight way to the server in Tokyo is good or bad by network and by hour. A page whose
+   clock is set there uses both at once: a line takes the next file when it has room, so the quicker one brings more, and a
+   file whose line has gone quiet goes on from the same byte down the other. */
 (function () {
   var site = /^(\w+)\.billpwchan\.art$/.exec(location.hostname), ask = window.fetch, zone = '';
   try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
-  if (!site || !/^Asia\/(Shanghai|Urumqi|Chongqing|Harbin)$/.test(zone) || typeof Promise.any !== 'function') return;
-  var straight = 'https://' + site[1] + '-jp.billpwchan.art';
-  var race = Promise.any([location.origin, straight].map(function (host) {
-    return ask(host + '/og.jpg', { cache: 'no-store', credentials: 'omit' }).then(function (r) { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(function () { return host; });
-  })).catch(function () { return location.origin; }).then(function (host) { window.__line = host === straight ? 'tokyo' : 'edge'; return host; });
-  window.__straight = race.then(function (host) { return host === straight ? straight : ''; });
+  if (!site || !window.AbortController || !window.ReadableStream || !/^(Asia\/(Shanghai|Urumqi|Chongqing|Harbin|Yekaterinburg|Omsk|Novosibirsk|Barnaul|Tomsk|Novokuznetsk|Krasnoyarsk|Irkutsk|Chita|Yakutsk|Vladivostok|Magadan|Sakhalin|Kamchatka)|Europe\/(Moscow|Kaliningrad|Samara|Volgograd|Saratov|Kirov|Astrakhan|Ulyanovsk))$/.test(zone)) return;
+  var OURS = /^\/(assets|models|district|tex|basis)\//, ROOM = 6, QUIET = 5000, REST = 20000;
+  var line = function (name, host) { return { name: name, host: host, on: [], got: 0, tick: 0, flow: 0, seen: 0, rest: 0 }; };
+  var edge = line('edge', location.origin), tokyo = line('tokyo', 'https://' + site[1] + '-jp.billpwchan.art');
+  var both = [edge, tokyo], waiting = [], kept = {}, now = function () { return performance.now(); };
+  var other = function (l) { return l === edge ? tokyo : edge; }, rests = function (l) { return now() < l.rest; };
+  /* a file lies in the browser's cache under the line that brought it, so the next visit asks that line first */
+  try { kept = JSON.parse(localStorage.getItem('line')) || {}; } catch (e) {}
+
+  function next() {
+    for (var went = true; went && waiting.length;) {
+      went = false;
+      both.slice().sort(function (a, b) { return a.on.length - b.on.length; }).forEach(function (l) {
+        var o = other(l);
+        if (l.on.length >= ROOM || (rests(l) && !rests(o))) return;
+        var i = waiting.findIndex(function (job) { return job.not !== l || rests(o); });
+        if (i >= 0) { start(waiting.splice(i, 1)[0], l); went = true; }
+      });
+    }
+  }
+  function leave(job, whole) { var leg = job.leg; job.leg = null; if (leg) { leg.line.on.splice(leg.line.on.indexOf(job), 1); if (!whole) leg.cut.abort(); } }
+  function move(job) { job.not = job.leg.line; job.legs++; leave(job); waiting.unshift(job); }
+  function start(job, l) {
+    var leg = job.leg = { line: l, cut: new AbortController(), seen: now() }, skip = job.n, ranged = skip && job.plain && !job.whole;
+    var how = { signal: leg.cut.signal, credentials: l === edge ? 'same-origin' : 'omit' }, here = function () { return job.leg === leg; };
+    if (ranged) how.headers = { Range: 'bytes=' + skip + '-' };
+    if (!l.on.length) l.seen = now();
+    l.on.push(job);
+    ask(l.host + job.path, how).then(function (r) {
+      if (!here()) return;
+      if (!r.ok) throw r;
+      if (r.status === 206) skip = 0;
+      leg.seen = l.seen = now(); ranged = false;
+      if (!job.out) {
+        job.plain = !r.headers.get('content-encoding'); job.size = job.plain ? +r.headers.get('content-length') : 0;
+        job.give(new Response(new ReadableStream({ start: function (c) { job.out = c; }, cancel: function () { leave(job); next(); } }), { headers: r.headers }));
+      }
+      var from = r.body.getReader();
+      return (function pull() {
+        return from.read().then(function (x) {
+          if (!here()) return;
+          if (x.done) return finish(job, l);
+          var v = x.value, k = Math.min(skip, v.length);
+          leg.seen = l.seen = now(); l.got += v.length; l.tick += v.length; skip -= k; job.n += v.length - k;
+          if (v.length > k) job.out.enqueue(k ? v.subarray(k) : v);
+          if (job.size && job.n >= job.size) finish(job, l); /* all of it, whether or not the line says so */
+          return pull();
+        });
+      })();
+    }).catch(function (e) {
+      if (!here()) return;
+      if (ranged) job.whole = true; /* an old browser may not send Range to another host: take the file from its start and drop what is here already */
+      if ((e.status >= 400 && e.status < 500 && !job.out) || ++job.bad > 5) { leave(job, true); if (job.out) job.out.error(e); else if (e.status) job.give(e); else job.no(e); next(); return; }
+      move(job); if (job.bad < 3) next(); /* after that, the next tick */
+    });
+  }
+  function finish(job, l) {
+    leave(job, true); job.out.close();
+    if (!job.legs) kept[job.path] = l.name;
+    if (!waiting.length) try { localStorage.setItem('line', JSON.stringify(kept)); } catch (e) {}
+    next();
+  }
+  setInterval(function () {
+    both.forEach(function (l) {
+      if (l.on.length) l.flow = l.flow ? l.flow * .6 + l.tick * .4 : l.tick;
+      l.tick = 0;
+      /* a server may send its files one after the other, so it is the line that has to be quiet, or one file for much longer */
+      var dead = now() - l.seen > QUIET;
+      if (l.on.length && dead) l.rest = now() + REST;
+      l.on.slice().forEach(function (job) { if (dead || now() - job.leg.seen > QUIET * 4) move(job); });
+    });
+    /* nothing left to hand out: the free line takes over what the slow one would still be busy with for a while */
+    if (!waiting.length) both.forEach(function (l) {
+      var o = other(l), left = function (job) { return job.size - job.n; };
+      l.on.filter(function (job) { return job.size && job.not !== o; }).sort(function (a, b) { return left(b) - left(a); }).forEach(function (job) {
+        var stay = l.on.reduce(function (sum, j) { return sum + Math.max(0, left(j)); }, 0) / (l.flow + 1), go = left(job) * (o.on.length + 1) / (o.flow || 1e6);
+        if (o.on.length < ROOM && !rests(o) && stay > 3 && go < stay / 2) { move(job); next(); }
+      });
+    });
+    window.__line = Math.min(edge.got, tokyo.got) * 4 > Math.max(edge.got, tokyo.got) ? 'both' : edge.got > tokyo.got ? 'edge' : 'tokyo';
+    window.__got = edge.got + tokyo.got;
+    next();
+  }, 1000);
+
   window.fetch = function (what, how) {
-    var url = new URL(what.url || what, location.href), method = (how && how.method) || what.method || 'GET';
-    if (url.origin !== location.origin || method !== 'GET' || !/^\/(assets|models|district|tex|basis)\//.test(url.pathname)) return ask(what, how);
-    return race.then(function (host) {
-      if (host !== straight) return ask(what, how);
-      return ask(straight + url.pathname + url.search, { credentials: 'omit' }).catch(function () { return ask(url.href, how); });
+    var url = new URL(what.url || what, location.href), method = (how && how.method) || what.method || 'GET', off = (how && how.signal) || what.signal;
+    if (url.origin !== location.origin || method !== 'GET' || !OURS.test(url.pathname)) return ask(what, how);
+    return new Promise(function (give, no) {
+      var path = url.pathname + url.search, job = { path: path, n: 0, legs: 0, bad: 0, give: give, no: no, not: kept[path] === 'tokyo' ? edge : kept[path] === 'edge' ? tokyo : null };
+      if (off) {
+        if (off.aborted) return no(off.reason);
+        off.addEventListener('abort', function () { var i = waiting.indexOf(job); if (i >= 0) waiting.splice(i, 1); else if (!job.leg) return; leave(job); if (job.out) job.out.error(off.reason); else no(off.reason); next(); });
+      }
+      waiting.push(job); next();
     });
   };
+  /* pictures that a script loads through an image element come the same way */
+  var src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+  Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, enumerable: true, get: src.get, set: function (v) {
+    var img = this, url = new URL(v, location.href), plain = function () { src.set.call(img, v); };
+    if (url.origin !== location.origin || !OURS.test(url.pathname)) return plain();
+    window.fetch(url.href).then(function (r) { if (!r.ok) throw r; return r.blob(); }).then(function (b) {
+      var u = URL.createObjectURL(b), free = function () { URL.revokeObjectURL(u); };
+      img.addEventListener('load', free, { once: true }); src.set.call(img, u);
+    }).catch(plain);
+  } });
 })();
 </script>
 <script>
@@ -97,7 +190,7 @@
     var b = 0, e = 0;
     if (at('ready') !== '') return '';
     performance.getEntriesByType('resource').forEach(function (r) { b += r.encodedBodySize; e = Math.max(e, r.responseEnd); });
-    return '&mb=' + Math.round(b / 1e6) + '&idle=' + Math.round((performance.now() - e) / 1000);
+    return '&mb=' + Math.round(Math.max(b, window.__got || 0) / 1e6) + '&idle=' + Math.round((performance.now() - e) / 1000);
   };
   var end = function () {
     if (sent++) return;
