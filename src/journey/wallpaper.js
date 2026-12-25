@@ -116,7 +116,7 @@ export class Wallpaper {
   // how much a shot from here suffers from the trees along the way; more than 1 is too much: a fifth of the picture
   // behind a branch at the lens, or the boat out of sight for a tenth of the time
   lost(s, [a, b, pitch, dist]) {
-    const aspect = innerWidth / innerHeight, winter = this.ctl.season === 3, far = dist * (aspect < 1 ? 0.8 : 1), N = 12;
+    const aspect = innerWidth / innerHeight, winter = this.ctl.season === 3, far = dist * (aspect < 1 ? 0.8 : 1), N = 30;
     let near = 0, hidden = 0;
     for (let i = 0; i <= N; i++) {
       const { x, z, tx, tz } = this.journey.sample(s + (SPEED * SHOT * i) / N, {});
