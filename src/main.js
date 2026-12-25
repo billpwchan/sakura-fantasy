@@ -26,10 +26,12 @@ import { UI } from './ui/ui.js';
 import { Sound } from './audio/sound.js';
 import { sorry } from './core/sorry.js';
 import { Joya, lastStroke } from './journey/joya.js';
+import { door } from './door.js';
 import { Year } from './journey/year.js';
 import { Tides, YEAR_START } from './journey/tides.js';
 import { Mirror } from './journey/mirror.js';
-import { Reel, SHOTS } from './journey/reel.js';
+import { Reel } from './journey/reel.js';
+import { SHOTS } from './journey/shots.js';
 import { Musubi } from './journey/musubi.js';
 import { Touch } from './journey/touch.js';
 import { createToro } from './world/toro.js';
@@ -44,7 +46,8 @@ const dbg = params.get('dbg') || '';
 const named = [...params.keys()].some((k) => !['ref', 'intro', 'joya', 'year', 'live', 'film'].includes(k) && !k.startsWith('utm_'));
 const direct = named && !params.has('intro');
 // the last night of the year opens on the temple bell, unless the address asks for another scene
-const joya = !direct && (params.has('joya') || lastStroke()) ? new Joya(params.get('joya')) : null;
+const first = door.first; // already let in, on the film of that night
+const joya = first ? first.joya : !direct && (params.has('joya') || lastStroke()) ? new Joya(params.get('joya')) : null;
 
 // Linking ~100 programs inside the first frame froze the loader for seconds (15 s and more on Windows/ANGLE in the
 // field). compileAsync links them in parallel off the main thread instead. Programs are keyed by light count, and
@@ -136,7 +139,7 @@ async function boot() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.2, 6000);
 
-  const ui = new UI(joya);
+  const ui = first?.ui ?? new UI(joya);
   const sound = new Sound();
   const progress = (p) => ui.progress(p);
   const t0 = performance.now();
@@ -247,6 +250,10 @@ async function boot() {
     if (params.has('s')) ctl.seasonHeld = true;
     year.begin(params.has('z') ? parseFloat(params.get('z')) : YEAR_START);
   }
+  const strike = (n) => {
+    sound.event('bell', { dist: 60, which: 1 });
+    ui.stroke(n);
+  };
   if (joya) {
     // moored off the temple, late on a night of light snow
     ctl.season = 3; ctl.autoTime = false; ctl.autoWeather = false;
@@ -255,10 +262,7 @@ async function boot() {
     journey.placeIdx = journey.placeAt(SITES.belfry.z);
     director.bell = SITES.belfry;
     director.setMode('bell');
-    joya.onStroke = (n) => {
-      sound.event('bell', { dist: 60, which: 1 });
-      ui.stroke(n);
-    };
+    if (!first) joya.onStroke = strike;
   }
   // after the last stroke the snow stops and the greeting is written. The night goes dark, and from the bank under the
   // bell the year's first sun comes up over the river; when it has cleared the ridge the boat sets off
@@ -283,6 +287,13 @@ async function boot() {
       ctl.autoWeather = true;
       if (director.mode === 'dawn') { director.setMode('follow'); director.first = true; }
     }
+  }
+  // for somebody who has seen the night and the sunrise on film: the boat has just set off
+  function setOff() {
+    greeted = true; rise = FOLLOW - 1e-3;
+    env.setWeather('clear'); env.setHours(RISEN, true); env.update(0, true);
+    journey.target = journey.speed = journey.cruise;
+    journey.jump(journey.s + (FOLLOW - SAIL) * 3);
   }
   // the hour, season and weather of wherever the boat is
   const hourHere = () => (ctl.year ? year.hours(journey.s) : journey.hourAt());
@@ -553,7 +564,7 @@ async function boot() {
 
     // the journey sets the hour and the weather unless the viewer has taken them
     striker.userData.swing(joya ? joya.update() : 0.34);
-    if (joya?.done) newYear(dt);
+    if (joya?.done && (!first || first.gone)) newYear(dt);
     if ((director.mode === 'bell' && journey.target > 0) || (HELD.includes(director.mode) && journey.thrust > 0)) director.setMode('follow');
     if (!musubi.update(dt, pose)) follow(pose.z);
     if (ctl.year && !ctl.seasonHeld && musubi.state < 3) tides.update(dt, pose);
@@ -668,11 +679,33 @@ async function boot() {
     pipe.gauge();
   }
   performance.mark('ready');
-  if (direct) performance.mark('in');
-  else {
+  if (direct) { performance.mark('in'); performance.mark('live'); }
+  else if (first) {
+    if (joya) await fetch('./assets/audio/bonsho_1.mp3').then((r) => r.arrayBuffer()).catch(() => {}); // the next stroke is the river's own
+    const taken = await first.handOver((at) => {
+      performance.mark('live');
+      sound.start(first.ctx);
+      ctl.sound = first.sound;
+      if (!first.sound) sound.setOn(false);
+      if (!joya) { // the film is at a cut, and shot `at` comes next
+        year.begin(SHOTS[at].z);
+        still.w = 0;
+        journey.target = journey.cruise;
+        reel.play(at, false);
+      } else if (at) { // it is still night
+        joya.onStroke = strike;
+        sound.vigil = sound.hush = true;
+        sound.bank.load('bonsho_1.mp3');
+      } else setOff();
+    });
+    if (taken) ui.keys(); else await setSail();
+  } else await setSail();
+
+  async function setSail() {
     await ui.ready();
     performance.mark('in');
-    sound.start();
+    performance.mark('live');
+    sound.start(first?.ctx);
     ctl.sound = true;
     if (joya) {
       sound.vigil = sound.hush = true;
@@ -685,6 +718,7 @@ async function boot() {
 }
 
 boot().catch((e) => {
+  if (first) { console.error(e); performance.mark('failed', { detail: e.message }); first.stay(); return; }
   const l = document.getElementById('load');
   if (l) l.insertAdjacentHTML('beforeend', '<div style="position:absolute;bottom:12vh;width:100%;text-align:center;padding:0 8vw;box-sizing:border-box;font:15px/1.9 serif;letter-spacing:.06em;color:#c8a">' + sorry(e) + '</div>');
 });

@@ -134,12 +134,12 @@ export class Sound {
     this.place = { id: 'asagiri', t: 0 };
   }
 
-  start() {
+  // `ctx`: one that a hand has already let sound
+  start(ctx) {
     if (this.ctx) { this.setOn(true); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    let ctx;
-    try { ctx = new AC({ latencyHint: 'playback', sampleRate: 44100 }); } catch { ctx = new AC({ latencyHint: 'playback' }); }
+    if (!ctx) try { ctx = new AC({ latencyHint: 'playback', sampleRate: 44100 }); } catch { ctx = new AC({ latencyHint: 'playback' }); }
     this.ctx = ctx;
 
     // master: a fast limiter so bells and fireworks never clip. DynamicsCompressorNode adds its own makeup gain

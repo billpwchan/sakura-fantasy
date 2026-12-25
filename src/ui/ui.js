@@ -58,7 +58,10 @@ export class UI {
 
   attach(app) {
     this.app = app;
+    const lit = this.scrimR?.classList.contains('on');
+    for (const e of [this.scrimR, this.hints, this.mist]) e?.remove(); // what bare() had put up
     this.buildChrome();
+    this.scrimR.classList.toggle('on', !!lit);
     this.bindIdle();
   }
 
@@ -202,7 +205,7 @@ export class UI {
     const step = (now) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      this.shown = Math.min(this.target, this.shown + dt / 2.6);
+      this.shown = Math.min(this.target, this.shown + dt / (this.cast ? 0.8 : 2.6)); // somebody is waiting for it
       if (!this.penLen) {
         this.penLen = this.pen.getTotalLength();
         this.pen.style.strokeDasharray = `${this.penLen} ${this.penLen}`;
@@ -261,7 +264,7 @@ export class UI {
 
   // the keys, once: when there is something to steer
   keys() {
-    if (this.keysShown || this.root.classList.contains('pre')) return;
+    if (this.keysShown || this.root.classList.contains('pre') || this.root.classList.contains('standin')) return;
     this.keysShown = true;
     this.hints.classList.add('on');
     setTimeout(() => this.hints.classList.remove('on'), 9000);

@@ -60,7 +60,7 @@ sakura.billpwchan.art, sakura-jp.billpwchan.art, sakura.52-198-144-26.sslip.io {
 	# the film of the year for phones (pipeline/film), kept beside the releases; its address changes with each cut
 	handle /film/* {
 		root * /srv/sites/sakura-fantasy
-		@reel path *.mp4
+		@reel path *.mp4 *.m4a
 		header @reel Cache-Control "public, max-age=31536000, immutable"
 		@cut path *.json
 		header @cut Cache-Control "no-cache"

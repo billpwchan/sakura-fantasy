@@ -49,8 +49,8 @@ button:focus-visible { outline: 1px solid var(--paper-dim); outline-offset: 4px;
 #ui.idle .chrome:not(:hover):not(:focus-within) { opacity: 0; transition-duration: 1.8s; }
 #ui.hidden .chrome { opacity: 0 !important; pointer-events: none !important; transform: translateY(8px); }
 .chrome { transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out); }
-#ui.pre .chrome, #ui.rite .chrome { opacity: 0 !important; pointer-events: none !important; }
-#ui.rite .chrome { visibility: hidden; }
+#ui.pre .chrome, #ui.rite .chrome, #ui.standin .chrome { opacity: 0 !important; pointer-events: none !important; }
+#ui.rite .chrome, #ui.standin .chrome { visibility: hidden; }
 
 /* soft scrims keep text legible over bright skies without boxing anything in */
 .scrim { position: fixed; left: 0; right: 0; pointer-events: none !important; }
@@ -64,7 +64,7 @@ button:focus-visible { outline: 1px solid var(--paper-dim); outline-offset: 4px;
   --gap: clamp(14px, 3.6vmin, 40px);
   --foot: calc(var(--gap) * 2 + 140px);
   --s: max(150px, min(520px, 64vmin, 100svh - var(--foot) - 2 * clamp(20px, 6svh, 64px)));
-  display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 40%, #17131a 0%, #0b0a0d 55%, #060507 100%); overflow: hidden;
+  display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 40%, #17131a 0%, #0b0a0d 55%, #060507 100%); overflow: hidden; overflow: clip;
 }
 #load .stage { position: relative; width: var(--s); aspect-ratio: 1; margin-bottom: var(--foot); display: grid; place-items: center; }
 #load svg.enso { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -95,6 +95,7 @@ button:focus-visible { outline: 1px solid var(--paper-dim); outline-offset: 4px;
 @property --hole { syntax: '<length-percentage>'; inherits: false; initial-value: 0%; }
 #load.reveal { --hole: 0%; --at: 50% calc(50% - var(--foot) / 2); -webkit-mask: radial-gradient(circle at var(--at), transparent var(--hole), #000 calc(var(--hole) + 9vmax)); mask: radial-gradient(circle at var(--at), transparent var(--hole), #000 calc(var(--hole) + 9vmax)); animation: reveal 3.4s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
 #load.reveal .stage { animation: stageOut 2.6s cubic-bezier(0.5, 0, 0.3, 1) forwards; }
+#load.night .petal { width: 5px; height: 5px; border-radius: 50%; background: #eef2fb; } /* snow */
 #load.reveal .petal { animation-play-state: paused; opacity: 0; transition: opacity 1s; }
 @keyframes reveal { to { --hole: 120vmax; } }
 @keyframes stageOut { 0% { transform: none; } 30% { opacity: 1; } 100% { transform: scale(2.4); opacity: 0; filter: blur(8px); } }

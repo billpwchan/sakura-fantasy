@@ -1,13 +1,22 @@
-#film { position: fixed; inset: 0; background: #0b0a0d; }
+#film { position: fixed; inset: 0; z-index: 1; background: #0b0a0d 50% 50% / cover; transition: opacity 2.2s ease; }
+#film.gone { opacity: 0; pointer-events: none; }
+#film.quick { transition-duration: 1s; }
 #film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
 #film video.on { opacity: 1; }
+#film video.melt { transition: opacity 1.2s ease; }
 .film-sound { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); width: 44px; height: 44px; border: 0; background: none; color: var(--paper); font: 600 17px 'Shippori Mincho B1', serif; text-shadow: var(--shadow); opacity: 0.8; cursor: pointer; }
 .film-sound.off { opacity: 0.4; text-decoration: line-through; }
 .film-held { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 24px 32px; border: 0; background: none; color: var(--paper); text-shadow: var(--shadow); cursor: pointer; opacity: 0; visibility: hidden; transition: opacity 0.6s; }
 .film-held.in { opacity: 1; visibility: visible; }
 .film-held b { font: 600 17px 'Shippori Mincho B1', serif; letter-spacing: 0.26em; margin-right: -0.26em; }
 .film-held i { font: italic 16px var(--en); color: var(--paper-dim); }
+
+.film-soon { position: fixed; left: 50%; bottom: 19vh; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 7px; color: var(--paper); text-shadow: var(--shadow); white-space: nowrap; pointer-events: none !important; opacity: 0; transition: opacity 0.6s; }
+.film-soon.in { opacity: 1; }
+.film-soon b { font: 600 17px 'Shippori Mincho B1', serif; letter-spacing: 0.26em; margin-right: -0.26em; }
+.film-soon i { font: italic 16px var(--en); color: var(--paper-dim); }
 .film-end { position: fixed; left: 0; right: 0; bottom: calc(13vh + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 44px; opacity: 0; transition: opacity 1.8s ease; text-shadow: var(--shadow); }
+.film-end::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(760px, 150vw); height: 34vh; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(22, 14, 16, 0.5), rgba(22, 14, 16, 0.26) 55%, rgba(22, 14, 16, 0)); }
 .film-end.in { opacity: 1; }
 .film-end > * { display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--paper); text-decoration: none; cursor: pointer; }
 .film-end b { font: 600 17px 'Shippori Mincho B1', serif; letter-spacing: 0.26em; margin-right: -0.26em; }

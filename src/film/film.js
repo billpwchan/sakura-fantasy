@@ -2,20 +2,28 @@
 // the site itself (pipeline/film); the title, the season cards and the poem slip are the site's own, and a slip tied
 // here is a slip tied. Two reels: the voyage, whose last seconds are the snow falling while the slip waits, and what
 // follows the knot. /film/cut.json has the times.
+// It also stands in for the river while that is on its way: whoever sets sail before the valley is down is in the film at
+// once, and at one of its cuts the river, which knows the same shots, takes the next one over.
 import './film.css';
 import { UI } from '../ui/ui.js';
 import { MIKUJI, drawSlip } from '../journey/mikuji.js';
+import { SHOTS } from '../journey/shots.js';
 import { RETURN } from '../journey/haiku.js';
 
 const OURS = /\.billpwchan\.art$/.test(location.hostname);
 // films go by the straight line: the edge in front of the site is for pages and pictures
 const BASE = OURS ? 'https://sakura-jp.billpwchan.art/film/' : '/film/';
 
-export function film(cut) {
-  window.__line = 'film';
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+// the first seconds of a film are here: the river's 46 MB leave the line to them, or whoever sets sail would wait for both
+export const head = (v) => Promise.race([wait(3), new Promise((r) => { if (v.readyState > 2) r(); v.addEventListener('canplay', r, { once: true }); v.addEventListener('error', r, { once: true }); })]);
+
+// `alone`: no river is on its way
+export function film(cut, alone = true) {
+  if (alone) window.__line = 'film';
   const ui = new UI();
   ui.bare();
-  document.getElementById('c').remove();
+  if (alone) document.getElementById('c').remove(); else ui.root.classList.add('standin');
   const portrait = matchMedia('(orientation: portrait)');
   const box = document.createElement('div');
   box.id = 'film';
@@ -50,7 +58,7 @@ export function film(cut) {
       showing.v.addEventListener('playing', clear, { once: true });
       setTimeout(clear, 5000);
     }
-    src(a);
+    if (a.v.src) src(a);
     if (b.v.src) src(b);
   });
 
@@ -58,13 +66,14 @@ export function film(cut) {
   const live = document.createElement('a');
   live.href = '?live';
   live.innerHTML = '<b>3D で乗る</b> Sail it live, 46 MB';
-  ui.loader.querySelector('.src').prepend(live);
+  if (alone) ui.loader.querySelector('.src').prepend(live);
 
   const sound = document.createElement('button');
   sound.className = 'film-sound';
   sound.textContent = '音';
   sound.setAttribute('aria-label', 'Sound');
-  const mute = (m) => { a.v.muted = b.v.muted = m; sound.classList.toggle('off', m); sound.setAttribute('aria-pressed', String(!m)); };
+  let muted = false, ctx = null, gone = false;
+  const mute = (m) => { muted = m; a.v.muted = b.v.muted = m; sound.classList.toggle('off', m); sound.setAttribute('aria-pressed', String(!m)); };
   mute(false);
   sound.addEventListener('click', () => mute(!showing.v.muted));
 
@@ -76,6 +85,14 @@ export function film(cut) {
   const go = () => { if (halted()) play(showing.v); };
   held.addEventListener('click', go);
   box.addEventListener('click', go);
+
+  // a hand that wants the oar before the river is here is told so
+  const soon = document.createElement('div');
+  soon.className = 'film-soon';
+  soon.innerHTML = '<b>舵はまもなく</b><i>The oar is yours in a moment</i>';
+  let told = 0;
+  const wants = (e) => { if (alone || gone || !started || (e.type === 'keydown' && !/^(Arrow|Key[WASD]$)/.test(e.code))) return; soon.classList.add('in'); clearTimeout(told); told = setTimeout(() => soon.classList.remove('in'), 3500); };
+  if (!alone) for (const k of ['pointerdown', 'keydown']) addEventListener(k, wants);
 
   let before = 0, showing = a, tied = false, drawn = false, card = 0, ended = false, started = false, still = 0;
   if (OURS) fetch(`/ties.json?${Math.floor(Date.now() / 3e5)}`).then((r) => (r.ok ? r.json() : { n: 0 })).then(({ n }) => { before = n; }).catch(() => {});
@@ -126,9 +143,10 @@ export function film(cut) {
   function tick() {
     const t = showing.v.currentTime;
     if (t) showing.at = t; // where it had got to, should the source change before it is there again
+    if (gone) return;
     if (showing === a) {
       if (card < cut.cards.length && t >= cut.cards[card]) ui.passage(card++);
-      if (b.v.preload !== 'auto' && t > cut.slip - 45) { if (!b.v.src) src(b); b.v.preload = 'auto'; }
+      if (alone && b.v.preload !== 'auto' && t > cut.slip - 45) { if (!b.v.src) src(b); b.v.preload = 'auto'; }
       if (!drawn && t >= cut.slip) { drawn = true; const n = drawSlip(); ui.slip(MIKUJI[n], n, () => tie(true)); }
       if (drawn && !tied && a.v.ended) tie(false);
     } else if (!b.said && cut.verse && t >= cut.verse) { b.said = true; ui.aside(RETURN, 12.5); }
@@ -139,21 +157,35 @@ export function film(cut) {
   }
 
   document.addEventListener('visibilitychange', () => {
+    if (gone) return;
     if (document.hidden) { showing.held = !showing.v.paused; showing.v.pause(); } else if (showing.held) play(showing.v);
   });
 
   // the click itself starts the reel, so that it may have its sound
   // (and lets the second reel have it later, without fetching it yet)
-  ui.go.addEventListener('click', () => { play(a.v); if (!b.v.src) { src(b); b.v.load(); } });
-  ui.progress(1);
-  performance.mark('ready'); // an iPhone fetches nothing before the tap: the title and its button are all there is to wait for
+  ui.go.addEventListener('click', () => {
+    if (gone) return;
+    if (!a.v.src) src(a);
+    play(a.v);
+    if (alone && !b.v.src) { src(b); b.v.load(); }
+    // the river's own sound has to be let in by the same click
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!alone && AC) { try { ctx = new AC({ latencyHint: 'playback', sampleRate: 44100 }); } catch { ctx = new AC(); } ctx.resume?.(); }
+  });
+  if (alone) {
+    ui.progress(1);
+    performance.mark('ready'); // an iPhone fetches nothing before the tap: the title and its button are all there is to wait for
+  }
   const start = async () => {
+    if (gone) return;
+    if (!alone) performance.mark('ready');
     await ui.ready();
+    if (gone) return;
     performance.mark('in');
     if (a.v.paused) play(a.v);
     show(a);
     started = true;
-    ui.root.append(held, sound);
+    ui.root.append(held, sound, soon);
     tick();
     await ui.open();
   };
@@ -166,7 +198,38 @@ export function film(cut) {
     if (!ended && (r === a ? !tied && (started || ui.cast) : tied)) play(r.v);
     return false;
   };
-  a.v.addEventListener('error', () => { if (!failed(a)) return; if (!started) location.replace('?live'); else if (!tied) end(); });
+  a.v.addEventListener('error', () => { if (gone || !failed(a)) return; if (!alone && !started) return; if (!started) location.replace('?live'); else if (!tied) end(); });
   b.v.addEventListener('error', () => { if (failed(b) && tied) end(); });
   window.__film = { a: a.v, b: b.v, ui, cut };
+
+  // when each shot begins: the reel is the river's own, shot for shot
+  const cuts = SHOTS.map((_, i) => SHOTS.slice(0, i).reduce((s, x) => s + x.sec, 0));
+  return {
+    ui,
+    head: head(a.v),
+    get ctx() { return ctx; },
+    get sound() { return !muted; },
+    get gone() { return gone; },
+    // the river isn't coming after all: the film goes on to its end
+    stay() {
+      if (alone || gone) return;
+      alone = true;
+      window.__line = 'film';
+      if (!started) { ui.progress(1); if (!a.v.src) src(a); if (ui.cast) play(a.v); }
+    },
+    // the river is ready. True when it has taken over from the film; false when nobody was in the film yet, and it opens by itself
+    async handOver(river) {
+      const leave = () => { gone = true; for (const e of [sound, held, soon]) e.remove(); for (const k of ['pointerdown', 'keydown']) removeEventListener(k, wants); ui.root.classList.remove('standin'); };
+      if (!started) { leave(); box.remove(); return false; }
+      let i;
+      while ((i = cuts.findIndex((c) => c > a.v.currentTime)) > 0 && cuts[i] - a.v.currentTime > 0.05) await wait(Math.min(0.5, Math.max(0.02, cuts[i] - a.v.currentTime - 0.04)));
+      if (i < 0) { alone = true; if (!b.v.src) src(b); return true; } // the last shot is on: it is seen to its end
+      river(i);
+      leave();
+      box.classList.add('gone', 'quick');
+      for (let k = 1; k <= 20; k++) { a.v.volume = Math.max(0, 1 - k / 20); await wait(0.1); }
+      box.remove();
+      return true;
+    },
+  };
 }

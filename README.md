@@ -87,8 +87,8 @@ the boughs.</sub></p>
 
 Each place opens with a classical haiku chosen for it and for the season.
 
-On a phone the voyage opens as a film of the same year, which starts at once and ends with the same slip to tie. `?live`
-sails the river itself there too.
+The voyage starts the moment you press the title: a film of the same river plays until the live one is ready and takes
+over. On a phone the film goes on to its end, with the same slip to tie; `?live` sails the river itself there too.
 
 Thirteen of these scenes are free to download as **[4K wallpapers](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-4k)** (3840×2160, straight from the renderer), plus a **[winter set](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-winter)** of ten more and **[eleven from the season films](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-seasons)**, two of them the same shot a season apart.
 

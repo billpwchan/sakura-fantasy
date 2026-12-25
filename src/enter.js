@@ -1,6 +1,7 @@
 // Which way in. The river itself, sailed live; or, on a phone or where the graphics can't carry it, a film of the same
 // year on the same river, which starts at once. ?live asks for the river anywhere, ?film for the film.
 import { lastStroke } from './journey/joya.js';
+import { door } from './door.js';
 
 const q = new URLSearchParams(location.search);
 const NOT_A_SCENE = ['ref', 'joya', 'year', 'live', 'film', 'intro'];
@@ -18,11 +19,28 @@ function weak() {
   } catch { return true; }
 }
 
-const wanted = q.has('film') || (!scene && !q.has('live') && !q.has('year') && !q.has('joya') && !lastStroke() && weak());
+// the last night of the year begins at once for everybody, on its own film, and the river joins it where it can
+const night = !scene && !q.has('film') && (q.has('joya') || lastStroke());
+const wanted = q.has('film') || (!scene && !q.has('live') && !q.has('year') && !night && weak());
 // a copy of the site without the film's files sails live
 // (in a function: a wait at the top level is unknown to the older browsers the film is for)
 (async () => {
-  const cut = wanted ? await fetch(`/film/cut.json?${Math.floor(Date.now() / 6e5)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
+  if (night) {
+    const alone = !q.has('live') && weak();
+    const { vigil } = await import('./film/vigil.js');
+    window.__line = alone ? 'film' : window.__line;
+    door.first = vigil(q.get('joya'), alone);
+    if (!alone) door.first.head.then(() => import('./main.js')).catch(() => door.first.stay());
+    return;
+  }
+  const times = () => fetch(`/film/cut.json?${Math.floor(Date.now() / 6e5)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!wanted && !scene && !q.has('year')) { // whoever sets sail before the river is down has its film meanwhile
+    const [cut, { film }] = await Promise.all([Promise.race([times(), new Promise((r) => setTimeout(r, 1500, null))]), import('./film/film.js')]);
+    if (cut) { door.first = film(cut, false); await door.first.head; }
+    import('./main.js').catch(() => door.first?.stay());
+    return;
+  }
+  const cut = wanted ? await times() : null;
   if (cut) {
     const { film } = await import('./film/film.js'); // written so, the build sends its stylesheet along
     film(cut);

@@ -38,6 +38,13 @@ if [ -f "$FILM/cut.json" ]; then
 else
   echo "no film in $FILM: the host keeps the one it has, and without one phones get the live site"
 fi
+# the last night of the year (pipeline/film/bell-cut.mjs), a cut of its own
+if [ -f "$FILM/bell.json" ]; then
+  CUT=$(sed -n 's/.*"v":"\([a-z0-9]*\)".*/\1/p' "$FILM/bell.json")
+  rsync -t --rsync-path="sudo rsync" -e "ssh -i $KEY" "$FILM"/*."$CUT".* "$HOST:$R/film/"
+  rsync -t --rsync-path="sudo rsync" -e "ssh -i $KEY" "$FILM/bell.json" "$HOST:$R/film/"
+  ssh -i "$KEY" "$HOST" "sudo chmod -R a+rX $R/film"
+fi
 rsync -z -e "ssh -i $KEY" deploy/gateway.caddy "$HOST:$NAME-site.caddy"
 rsync -z -e "ssh -i $KEY" deploy/ties.sh "$HOST:$NAME-ties.sh"
 ssh -i "$KEY" "$HOST" "STAMP=$STAMP NAME=$NAME R=$R FRAGMENT_INSTALLER=${FRAGMENT_INSTALLER:-} GATEWAY=${GATEWAY:-} bash -s" <<'REMOTE'

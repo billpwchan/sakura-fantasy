@@ -128,6 +128,10 @@ node pipeline/film/shoot.mjs http://127.0.0.1:5196/ .cache/shoot tall      # the
 node pipeline/film/sound.mjs http://127.0.0.1:5196/ .cache/shoot
 node pipeline/film/cut.mjs .cache/shoot .cache/film                         # what deploy.sh sends to the server
 node pipeline/film/stills.mjs .cache/shoot                                  # loader clips, stills, link picture, README
+
+node pipeline/film/bell.mjs http://127.0.0.1:5196/ .cache/bell wide         # the last night; then the same with tall
+node pipeline/film/bell-sound.mjs http://127.0.0.1:5196/ .cache/bell
+node pipeline/film/bell-cut.mjs .cache/bell .cache/film                     # beside the film; its stills into public/
 ```
 
 The cut that is online is also kept as a [release](https://github.com/billpwchan/sakura-fantasy/releases/tag/film-my34ok31).

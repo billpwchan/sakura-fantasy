@@ -6,9 +6,9 @@ runtime dependency is three.js.
 
 ```
 src/
-├── enter.js       which way in: the live river, or the film of it on a phone
+├── enter.js       which way in: the live river, or its film, on a phone or until the river is ready
 ├── main.js        boot, the frame loop, input, the glue between systems
-├── film/          the page round the film: title, season cards, the slip
+├── film/          the page round the film: title, season cards, the slip; and the last night of the year (vigil.js)
 ├── core/          renderer passes (pipeline.js), post chain (post.js), shared uniforms, textures
 ├── env/           time of day, season and weather → the shared uniforms
 ├── world/         valley layout, terrain, water, trees, grass, buildings, props, boat, people, sky
@@ -311,6 +311,24 @@ The files live beside the releases on the server (`/film/`), not in this reposit
 without that folder the server keeps the film it has. The cut that is online is also a
 [release](https://github.com/billpwchan/sakura-fantasy/releases/tag/film-my34ok31): unpack it into `.cache/film` to serve it
 yourself. A copy of the site without it sails live everywhere.
+
+### Until the river is ready
+
+On a computer the same film stands in for the river. Of the people who opened the page, two in three left before the 46 MB
+were down and the shaders built. Now the title can be pressed as soon as the film's first seconds are here, and the voyage begins on it at
+once. The river loads behind, and when it is ready it takes over at the film's next cut (`handOver` in `film/film.js`), so
+nobody sees a change of picture, only the next shot. Shots and cuts come from the one table in `journey/shots.js`. A hand
+on the oar before then is told that the oar is coming. If the river fails to start, the film simply goes on (`stay`).
+
+The last night of the year has a film of its own, for everybody (`film/vigil.js`). It is one held shot of thirty seconds,
+from one stroke of the bell to the next, and it goes round by the clock that counts the strokes, with the night and the
+stroke as two separate sounds. The river takes over inside that shot, never within four seconds of a stroke. On a phone the
+night goes on as a film: past the 108th stroke, to the greeting and the first sunrise.
+
+- `bell.mjs` shoots the ring and the morning, `bell-sound.mjs` records the night, the morning and one stroke.
+- `bell-cut.mjs` melts the ring's end into its beginning, encodes everything and decodes every file to its end again.
+  They lie beside the film of the year, under names of their own for each cut, and `bell.json` tells the page which. Without
+  them a still holds until the river comes.
 
 ## 10 · Sound
 
