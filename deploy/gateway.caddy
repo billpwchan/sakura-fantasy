@@ -29,6 +29,8 @@ sakura.billpwchan.art, sakura-jp.billpwchan.art, sakura.52-198-144-26.sslip.io {
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		X-Frame-Options SAMEORIGIN
+		# one exception: Bored Button shows the sites it picks inside its own page. Browsers go by this line, not the one above
+		Content-Security-Policy "frame-ancestors 'self' https://www.boredbutton.com https://boredbutton.com"
 	}
 	# the straight line for visitors in mainland China (see the script in index.html): their pages stay on the public name
 	# and fetch from this one
