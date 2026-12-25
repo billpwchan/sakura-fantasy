@@ -101,9 +101,18 @@ export class Musubi {
   arrive() {
     if (this.state) return;
     this.state = 1; this.t = 0;
-    this.mirror.all(true); this.mirror.calm = 1; this.mirror.glow = GLOW;
+    this.reel?.stop();
+    if (this.ctl.seasonHeld) this.water(); else this.mirror.all(true);
+    this.mirror.calm = 1; this.mirror.glow = GLOW;
     this.sound.event('ashore');
     this.shoot();
+  }
+
+  // under the island it is spring, whatever season somebody has put on the banks
+  water() {
+    if (!this.state || this.state > 3 || (this.state === 3 && this.t >= T.bloom)) return;
+    this.mirror.season(0, { lag: 1.1 });
+    this.mirror.all(true);
   }
 
   tie(byHand) {
@@ -154,8 +163,9 @@ export class Musubi {
       this.knots.tied.value = smoothstep(T.knot, T.tied, t);
       if (at(T.knot)) this.sound.event('paper');
       if (at(T.lift)) { this.fx.rise(); this.sound.event('bloom', { until: T.burst - T.lift - 1.6 }); }
-      if (at(T.burst)) this.sound.event('sun');
+      if (at(T.burst)) { this.sound.event('sun'); if (this.sound.score) this.sound.score.still = false; } // (heard or not)
       if (at(T.bloom)) {
+        this.tides.on = false; // the seasons are not the river's to turn any more, until somebody goes back up it
         const a = this.angle(t);
         env.riseTo(0, ISLAND.x + Math.sin(a) * 40, ISLAND.z + Math.cos(a) * 40, T.full - T.bloom);
       }

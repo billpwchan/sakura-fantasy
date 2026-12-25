@@ -37,7 +37,7 @@ export class Director {
     let drag = null;
     dom.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
-      drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, id: e.pointerId };
       dom.setPointerCapture(e.pointerId);
     });
     dom.addEventListener('pointermove', (e) => {
@@ -49,8 +49,11 @@ export class Director {
         this.lookYaw = clamp(this.lookYaw - dx * 0.004, -2.4, 2.4);
         this.lookPitch = clamp(this.lookPitch - dy * 0.003, -0.5, 0.7);
       } else {
-        if (this.mode === 'shot' && !this.scripted?.reel) return;
-        if (this.scripted?.reel && this.mode === 'shot') this.release();
+        if (this.mode === 'shot') {
+          // a finger that only touches the water may slip a little: that is not a hand on the camera (as in touch.js)
+          if (!this.scripted?.reel || Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 9) return;
+          this.release();
+        }
         if (this.mode === 'cinema' || HELD.includes(this.mode)) this.setMode('follow');
         this.wantYaw -= dx * 0.005;
         this.wantPitch = clamp(this.wantPitch + dy * 0.003, -0.05, 1.25);
@@ -90,11 +93,14 @@ export class Director {
 
   setMode(m) {
     if (this.mode === m) return;
+    const here = this.mode === 'shot' && (m === 'photo' || (m === 'follow' && this.scripted?.reel));
     this.mode = m;
     this.shot = null;
     this.shotT = 0;
+    this.idle = 0;
     if (m === 'seat') { this.lookYaw = 0; this.lookPitch = 0.02; this.fov = 50; }
     if (m === 'follow' || m === 'photo') this.fov = 50;
+    if (here) this.takeOver();
     this.onMode && this.onMode(m);
   }
 
@@ -105,9 +111,10 @@ export class Director {
   }
 
   // out of a composed shot into the hand's own camera, from exactly where it stands
-  release() {
+  release() { this.setMode('follow'); }
+
+  takeOver() {
     const b = this.boat, p = this.pos;
-    this.setMode('follow');
     if (!b) return;
     const dx = p.x - b.x, dy = p.y - 1.4, dz = p.z - b.z, d = clamp(Math.hypot(dx, dy, dz), 4.5, 90);
     this.yaw = this.wantYaw = Math.atan2(dx, dz) - b.heading - Math.PI;
@@ -115,7 +122,6 @@ export class Director {
     this.dist = this.wantDist = d;
     this.fov = this.camera.fov;
     this.guided = 0;
-    this.idle = 0;
   }
 
   // composed shots for cinema mode, relative to the boat

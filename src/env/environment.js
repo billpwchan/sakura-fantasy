@@ -44,7 +44,6 @@ export class Environment {
     this.hours = 17.2;
     this.hoursTarget = 17.2;
     this.season = 0; // index into SEASONS
-    this.mix = null;
     this.seasonW = new THREE.Vector4(1, 0, 0, 0);
     this.weather = 'clear';
     this._tint = new THREE.Vector3();
@@ -71,7 +70,7 @@ export class Environment {
   riseTo(i, x, z, dur = 11) {
     const w = this.seasonW;
     this.rise = { from: [w.x, w.y, w.z, w.w], to: [0, 1, 2, 3].map((k) => (k === i ? 1 : 0)), snow: this.snowGround, t: 0, dur, x, z };
-    this.season = i; this.mix = null;
+    this.season = i;
   }
   // the front runs slowly while it is among the branches by the boat and faster once it is out over the hills; light,
   // air and what falls through it go over with the middle of it
@@ -91,12 +90,7 @@ export class Environment {
   // done with it at once: for a cut to somewhere else
   settle() { if (this.rise) { this.rise.t = this.rise.dur; this.climb(this.rise, 0); } }
 
-  setSeason(i) { this.season = ((i % 4) + 4) % 4; this.mix = null; }
-  // between two seasons: the four weights, followed as they are
-  setSeasonMix(m) {
-    this.mix = m;
-    this.season = m.indexOf(Math.max(...m));
-  }
+  setSeason(i) { this.season = ((i % 4) + 4) % 4; }
   setWeather(name) { if (WEATHERS[name]) this.weather = name; }
 
   // shortest way round the clock, so 23h -> 1h moves forward
@@ -119,8 +113,8 @@ export class Environment {
     const tw = WEATHERS[this.weather];
     for (const key in tw) this.w[key] = lerp(this.w[key], tw[key], k);
     const ks = snap ? 1 : 1 - Math.exp(-dt * 0.9);
-    const target = this.mix || [0, 0, 0, 0];
-    if (!this.mix) target[this.season] = 1;
+    const target = [0, 0, 0, 0];
+    target[this.season] = 1;
     const r = this.rise;
     if (r) this.climb(r, dt);
     else {

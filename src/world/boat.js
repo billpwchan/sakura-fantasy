@@ -240,6 +240,7 @@ export function createBoat(tex, src, figs) {
     // it rests back on her shoulder; seen from in front it comes between her face and whoever is looking
     veil.set(SHAFT.x + 0.025 * Math.sin(t * 0.5), SHAFT.y, SHAFT.z + 0.02 * Math.sin(t * 0.41 + 1)).normalize();
     let quick = false;
+    inv.copy(m.makeRotationY(pose.heading).setPosition(pose.x, 0, pose.z)).invert();
     if (eye) {
       tmp.copy(eye).applyMatrix4(inv).sub(HAND);
       const far = tmp.length();
@@ -284,8 +285,6 @@ export function createBoat(tex, src, figs) {
     wake[0].set(bx, bz, t, odo);
 
     // the river reads the hull: wake, hull ring, discard inside
-    m.makeRotationY(pose.heading).setPosition(pose.x, 0, pose.z);
-    inv.copy(m).invert();
     U.uBoat.value.set(pose.x, pose.z, pose.heading, pose.speed / 4);
     tmp.set(0, 1.82, 4.18).applyMatrix4(root.matrixWorld);
     lamp.x = tmp.x; lamp.y = tmp.y; lamp.z = tmp.z;

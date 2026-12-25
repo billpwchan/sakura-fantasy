@@ -37,7 +37,7 @@ You sit in a *tomabune*, a reed-roofed river boat, while a boatman sculls you do
 - a tunnel of a thousand torii;
 - a lake where a torii stands in the water.
 
-The first voyage takes a year, in under five minutes, and the river is always one season ahead. Snow lies on the banks
+The first voyage takes a year, in about five minutes, and the river is always one season ahead. Snow lies on the banks
 while the water is full of blossom; then the flowers climb out of it into the branches. Touch the water and a ring opens
 on the season to come. The light follows the opening of *The Pillow Book*: spring at dawn, summer by night, autumn at
 dusk, winter in the early morning.

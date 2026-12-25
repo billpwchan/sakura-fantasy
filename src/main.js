@@ -306,6 +306,7 @@ async function boot() {
     arrive: (z) => { follow(z, true); env.update(0, true); },
   });
   reel.busy = () => musubi.state > 0;
+  musubi.reel = reel;
   // the year opens on blossom and nothing else, as if the eye were turned up into a tree; then a drop falls, and it was
   // the river all along
   const still = water.uniforms.uStill.value, DROP = 3;
@@ -322,8 +323,8 @@ async function boot() {
   };
   musubi.hold = () => pipe.hold();
   // the last shot of the river goes over to the island, with the boat on its last few lengths
-  reel.last = () => { reel.stop(); pipe.hold(); journey.jump(journey.landS - 20); journey.speed = 3; journey.update(0); year.begin(journey.pose.z); follow(journey.pose.z, true); env.setHours(5.2, true); env.update(0, true); musubi.arrive(); };
-  if (!ctl.year) tides.end(ctl.season);
+  reel.last = () => { reel.stop(); pipe.hold(); journey.jump(journey.landS - 20); journey.speed = 3; journey.update(0); year.begin(journey.pose.z); follow(journey.pose.z, true); if (ctl.autoTime) env.setHours(5.2, true); env.update(0, true); musubi.arrive(); };
+  if (!ctl.year || ctl.seasonHeld) tides.end(ctl.season);
   if (ctl.year) {
     if (params.has('z') || params.has('mode') || params.has('cam')) follow(journey.sample(journey.s, {}).z, true);
     else reel.begin(YEAR_START);
@@ -356,7 +357,7 @@ async function boot() {
   const app = {
     env, journey, director, ctl,
     film: () => ctl.year && reel.live,
-    setSeason(i) { ctl.season = ((i % 4) + 4) % 4; ctl.seasonHeld = true; tides.end(ctl.season); env.setSeason(ctl.season); },
+    setSeason(i) { ctl.season = ((i % 4) + 4) % 4; ctl.seasonHeld = true; tides.end(ctl.season); env.setSeason(ctl.season); musubi.water(); },
     setHours(h) { ctl.autoTime = false; env.setHours(h); },
     setAutoTime(on) { ctl.autoTime = on; },
     setWeather(w) { ctl.autoWeather = false; env.setWeather(w); },
@@ -492,10 +493,12 @@ async function boot() {
     ctl.turning = false;
   };
   year.onPassage = (season) => { if (!ctl.seasonHeld) ui.passage(season); };
+  let tolled = -1e6;
   journey.onPlace = (place, idx) => {
     if (!ctl.year || ctl.seasonHeld) ui.chapter(place, idx, ctl.season);
     // the temple bell tolls three times as the boat passes the village
-    if (place.id === 'village') {
+    if (place.id === 'village' && performance.now() - tolled > 6e4) { // (two shots of the film are set there)
+      tolled = performance.now();
       for (const at of [2.5, 12, 21.5]) {
         setTimeout(() => sound.event('bell', { dist: Math.hypot(camera.position.x - SITES.belfry.x, camera.position.z - SITES.belfry.z) }), at * 1000);
       }
@@ -533,6 +536,8 @@ async function boot() {
     journey.steer = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
     journey.thrust = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
     if (ctl.year) {
+      // whoever steers has the camera too, and keeps it until some time after the last stroke
+      if (journey.steer || journey.thrust) { director.idle = 0; if (reel.on && director.mode === 'shot') director.release(); }
       journey.cruise = reel.on ? reel.pace : year.speed(journey.s);
       if (journey.target > 0 && musubi.state < 3) journey.target = journey.cruise;
     } else journey.cruise = 4.6;

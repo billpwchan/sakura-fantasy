@@ -135,7 +135,11 @@ export class Reel {
       dh = Math.atan2(Math.sin(dh), Math.cos(dh));
       this.h += dh * (1 - Math.exp(-dt * 0.9));
       if (this.t >= SHOTS[this.i].sec) {
-        if (this.i < SHOTS.length - 1) this.play(this.i + 1);
+        // never back up the river: the boat may have been sailed on under a photograph
+        const z = this.journey.pose.z;
+        let i = this.i + 1;
+        while (i < SHOTS.length && SHOTS[i].z > z + 8) i++;
+        if (i < SHOTS.length) this.play(i);
         else this.last?.();
       }
     } else if (d.mode === 'follow' && d.idle > 14 && !this.busy?.() && this.journey.target > 0) { if (!this.resume()) this.live = false; }

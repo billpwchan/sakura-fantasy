@@ -56,8 +56,9 @@ export class Tides {
 
   touch(x, z) {
     this.known = true;
-    if (this.due) this.turn(x, z);
-    else this.mirror.look(x, z);
+    if (this.due) { this.turn(x, z); return; }
+    if (!this.on && !this.mirror.open_) this.mirror.season((this.env.season + 1) % 4); // whoever chose the season on the banks
+    this.mirror.look(x, z);
   }
 
   turn(x, z) { this.mirror.turn(x, z); this.wait = 0; this.sound.event('turn', { season: this.T.next }); }
