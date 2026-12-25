@@ -21,7 +21,9 @@ function weak() {
 
 // the last night of the year begins at once for everybody, on its own film, and the river joins it where it can
 const night = !scene && !q.has('film') && (q.has('joya') || lastStroke());
-const wanted = q.has('film') || (!scene && !q.has('live') && !q.has('year') && !night && weak());
+// a link to one view of the river opens on the film there too: the view is one the machine could not draw
+const view = [...q.keys()].every((k) => [...NOT_A_SCENE, 'z', 's', 'h', 'w', 'mode'].includes(k) || k.startsWith('utm_'));
+const wanted = q.has('film') || (view && !q.has('live') && !night && weak());
 // a copy of the site without the film's files sails live
 // (in a function: a wait at the top level is unknown to the older browsers the film is for)
 (async () => {

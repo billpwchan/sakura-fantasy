@@ -675,12 +675,15 @@ export class UI {
   }
 
   // the address bar follows the view: a change made in the dock shows at once, the drift down the river every few
-  // seconds. Not before the opening ends, so the title screen keeps the bare address
+  // seconds. Not before the opening ends, so the title screen keeps the bare address, and not on the voyage everybody is
+  // given, until a hand changes something in it: people pass on what is in the bar, and whoever opens that should begin
+  // where they began
   syncUrl(now) {
     const { ctl, director } = this.app;
     if (this.root.classList.contains('pre') || ctl.staticCam || ctl.turning || director.mode === 'photo') return;
-    const url = this.app.shareUrl();
-    const q = new URL(url).searchParams;
+    const at = new URL(this.app.shareUrl()), q = at.searchParams;
+    if (q.get('year') === '1' && !['s', 'h', 'w', 'mode'].some((k) => q.has(k))) { q.delete('z'); q.delete('year'); }
+    const url = at.href.replace(/=(?=&|$)/g, '').replace(/\?$/, '');
     const key = ['s', 'h', 'w', 'mode'].map((k) => q.get(k)).join('|');
     if (url === location.href || (key === this.urlKey && now - this.urlAt < 2500)) return;
     this.urlKey = key;
