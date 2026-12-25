@@ -53,6 +53,7 @@ export class Musubi {
     this.knots.hero.visible = false;
     this.knots.show(this.ctl.year ? this.before : 0);
     this.ui.slip?.(null);
+    this.ui.spring?.(null);
     this.ui.rite?.(false);
     if (this.director.mode === 'shot' && !this.director.scripted?.reel) { this.director.setMode('follow'); this.director.first = true; }
     this.afterPhoto('follow');

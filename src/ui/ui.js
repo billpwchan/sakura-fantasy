@@ -269,6 +269,8 @@ export class UI {
 
   // the river waits for a hand: said until somebody has touched it, and never again
   invite(on) {
+    // an upright picture has room for one thing at a time: the season's card first
+    if (innerWidth < innerHeight && this.card && !this.card.classList.contains('out')) on = false;
     if (on === !!this.inviteOn) return;
     this.inviteOn = on;
     if (on && !this.inviteEl) {
@@ -405,8 +407,12 @@ export class UI {
   }
 
   // spring again: which slip this was, when others hang beside it, and the ways out
+  // null: the visitor has gone elsewhere
   spring(nth) {
-    const c = $('div', 'spring');
+    this.again?.remove();
+    this.again = null;
+    if (nth === null) return;
+    const c = this.again = $('div', 'spring');
     c.innerHTML = `<div class="big">${chars('また春', 0.2, 0.3)}</div><div class="verse mask">and it is spring again</div>
       ${nth ? `<div class="nth mask">${kanji(nth)}番目の結び　<i>yours is slip no. ${nth} on the cords</i></div>` : ''}<div class="links"><a class="src mask desk" href="${DESK}" target="_blank" rel="noopener" style="animation-delay:4.8s">Keep it on your desktop</a>${LINKS}</div>`;
     this.root.appendChild(c);
