@@ -3,7 +3,7 @@
 // Output per kind: Float32Array of [x, y, z, rotY, scale, seed, 0, 0].
 import { rng, smoothstep, vnoise } from '../lib/math.js';
 import { riverAt, terrainHeight, waterSd, ISLAND } from './layout.js';
-import { blocked } from './sites.js';
+import { blocked, SITES } from './sites.js';
 
 export const KINDS = ['meadow', 'reed', 'flower', 'susuki'];
 const STEP = 1.5;
@@ -82,7 +82,15 @@ export function genGrass(zFrom, zTo, seed) {
       if (roll > dens * (0.55 + 0.45 * patchN)) continue;
       if (Math.hypot(jx - ISLAND.x, jz - ISLAND.z) < 6) continue;
       if (g.ny < 0.62) continue;
-      if (blocked(jx, jz, -1.0)) continue;
+      if (Math.hypot(jx - ISLAND.x, jz - ISLAND.z) < ISLAND.r + 4) {
+        // the island is mown by feet along the way up to the shrine and the way in to the cords
+        const S = SITES.hokora, dz = jz - S.z;
+        if (Math.hypot(jx - S.x, dz) < 3.4 || (dz > 0 && Math.abs(jx - S.x) < 1.3 + 0.3 * vnoise(jx, jz))) continue;
+        const rx = jx - ISLAND.x - 7.6, rz = jz - ISLAND.z - 8.4;
+        if (rz > -1.5 && rz < 26 && Math.abs(rx - rz * 0.1) < 2.2 - rz * 0.03) continue;
+        if (rz <= -1.5 && rz > -9 && Math.abs(rx) < 5) continue; // and nothing stands in the way of the view past the cords
+        if (R.next() < 0.35) push(out.flower, jx, g.h, jz, R.range(0.8, 1.2));
+      } else if (blocked(jx, jz, -1.0)) continue;
       const k = R.next();
       const flowerN = vnoise(jx * 0.05 + 9.0, jz * 0.05);
       if ((flowerN > 0.5 && sd < 35 && k < 0.24) || k < 0.025) push(out.flower, jx, g.h, jz, R.range(0.85, 1.25));

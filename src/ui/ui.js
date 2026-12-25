@@ -255,8 +255,35 @@ export class UI {
     if (this.joya && this.joya.after() < 10) this.stroke(this.joya.count); // later than that, the greeting comes next
     this.wake && this.wake({});
     if (this.pending) { this.pending(); this.pending = null; }
+    if (this.app && !this.app.film?.()) this.keys();
+  }
+
+  // the keys, once: when there is something to steer
+  keys() {
+    if (this.keysShown || this.root.classList.contains('pre')) return;
+    this.keysShown = true;
     this.hints.classList.add('on');
     setTimeout(() => this.hints.classList.remove('on'), 9000);
+  }
+
+  // the river waits for a hand: said until somebody has touched it, and never again
+  invite(on) {
+    if (on === !!this.inviteOn) return;
+    this.inviteOn = on;
+    if (on && !this.inviteEl) {
+      this.inviteEl = $('div', 'invite', '<div class="rings"><i></i><i></i></div><b>水に触れる</b><span>Touch the water</span>');
+      this.root.appendChild(this.inviteEl);
+    }
+    requestAnimationFrame(() => this.inviteEl.classList.toggle('on', this.inviteOn));
+  }
+
+  // a verse said beside the picture while something is happening in it
+  aside({ jp, en, by }, sec = 12) {
+    const poet = POETS[by], c = $('div', 'aside');
+    c.innerHTML = `<div class="col">${jp.map((l, i) => `<div class="line">${chars(l, 0.2 + i * 0.9, 0.09)}</div>`).join('')}<div class="who">${chars(poet.jp, 3.4, 0.1)}</div></div><div class="en"><div>${en.join('<br>')}</div><div class="by">— ${poet.en}</div></div>`;
+    this.root.appendChild(c);
+    requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('in')));
+    setTimeout(() => { c.classList.add('out'); setTimeout(() => c.remove(), 2600); }, sec * 1000);
   }
 
   // ------------------------------------------------------------ the bell of New Year's Eve: which stroke this is
@@ -383,7 +410,7 @@ export class UI {
       ${nth ? `<div class="nth mask">${kanji(nth)}番目の結び　<i>yours is slip no. ${nth} on the cords</i></div>` : ''}<div class="links">${LINKS}</div>`;
     this.root.appendChild(c);
     requestAnimationFrame(() => c.classList.add('in'));
-    setTimeout(() => { c.classList.add('out'); setTimeout(() => c.remove(), 2400); }, 15000);
+    setTimeout(() => { c.classList.add('out'); setTimeout(() => c.remove(), 2400); }, 19000);
   }
 
   // ------------------------------------------------------------ the page turn between seasons

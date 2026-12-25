@@ -54,6 +54,9 @@ export class Score {
     this.koto = { mf: [], f: [] };
     this.shaku = null;
     this.danmonoUntil = 0;
+    this.swellUntil = 0;
+    this.still = false; // at the island, before the flowers: only a far flute now and then
+    this.hand = []; // the last strings touched
     this.ready = false;
 
     const ctx = this.ctx;
@@ -210,8 +213,8 @@ export class Score {
     return 1.6;
   }
 
-  sararin(t0, from, n) {
-    for (let k = 0; k < n; k++) this.str(from + k, t0 + k * R(0.032, 0.042), { vel: k === n - 1 ? 0.85 : 0.5 + k * 0.04 });
+  sararin(t0, from, n, soft = 1) {
+    for (let k = 0; k < n; k++) this.str(from + k, t0 + k * R(0.032, 0.042), { vel: (k === n - 1 ? 0.85 : 0.5 + k * 0.04) * soft });
     return 1.8;
   }
 
@@ -248,15 +251,21 @@ export class Score {
     return t - t0 + 2.6;
   }
 
-  sakura(t0) {
+  sakura(t0, full = false) {
     // the opening of Sakura Sakura, in hirajōshi as the koto plays it
     const tune = [[6, 1], [6, 1], [7, 2], [6, 1], [6, 1], [7, 2], [6, 1], [7, 1], [8, 1], [7, 1], [6, 1], [7, 0.5], [6, 0.5], [5, 2.5]];
     const beat = 0.62;
     let t = t0;
     tune.forEach(([i, b], k) => {
-      this.str(i, t, { vel: k % 3 === 0 ? 0.78 : 0.64, yuri: b >= 2 ? 14 : 0 });
+      this.str(i, t, { vel: (k % 3 === 0 ? 0.78 : 0.64) + (full ? 0.12 : 0), yuri: b >= 2 ? 14 : 0 });
+      if (full && b >= 1) this.str(i - 5, t + 0.012, { vel: 0.62 });
       t += b * beat;
     });
+    if (full) {
+      const k = MODES.hira.koto, at = (n) => t0 + n * beat;
+      this.breath([[k[6], 2 * beat], [k[7], 2 * beat]], at(4), { muraiki: 0.3 });
+      this.breath([[k[8], beat], [k[7], beat], [k[6], 1.5 * beat], [k[5], 4.2]], at(10), { muraiki: 0.2 });
+    }
     return t - t0 + 2;
   }
 
@@ -337,6 +346,75 @@ export class Score {
     return len;
   }
 
+  // ------------------------------------------------------------ the year's own moments
+  // the boat is in, off the island: the music goes, but for a breath of it
+  hush() { this.still = true; this.next.shaku = this.ctx.currentTime + 5; }
+
+  // nobody else speaks for a while
+  hold(until, after = 3) {
+    this.floorUntil = Math.max(this.floorUntil, until);
+    this.next.koto = Math.max(this.next.koto, until + after);
+    this.next.shaku = Math.max(this.next.shaku, until + after * 0.6);
+  }
+
+  // a hand on the water: one string, walking the scale; what was played is kept for the end of the year
+  touch(t0, n, pan) {
+    if (!this.ready) return;
+    const i = 4 + [0, 2, 3, 5, 4, 6, 8, 7, 5, 3][n % 10];
+    this.str(i, t0, { vel: 0.62, pan: pan * 0.6, yuri: 8 });
+    this.hand.push(i); if (this.hand.length > 6) this.hand.shift();
+    this.hold(t0 + 1.2, 1.2);
+  }
+
+  // the river turns to season s: its mode is heard before the land has it, a run up the strings and one note left hanging
+  turn(t0, s) {
+    if (!this.ready) return;
+    this.mode = ['hira', 'yo', 'kumoi', 'kumoi'][s];
+    for (let k = 0; k < 7; k++) this.str(4 + k, t0 + k * 0.075, { vel: 0.4 + k * 0.035 });
+    this.str(12, t0 + 0.95, { vel: 0.5, yuri: 14 });
+    this.hold(t0 + 2.6);
+  }
+
+  // and climbs into the trees: the flute's long breath over it, in that season's own notes
+  rise(t0, s) {
+    if (!this.ready) return;
+    this.mode = ['hira', 'yo', 'kumoi', 'kumoi'][s];
+    const set = MODES[this.mode].shaku, cell = [[0, 3, 4], [2, 3, 5], [4, 3, 2], [3, 1, 0]][s];
+    const len = this.breath([[set[cell[0]], 1.6], [set[cell[1]], 1.8], [set[cell[2]], 4]], t0, { muraiki: s === 1 || s === 2 ? 0.9 : 0.3 });
+    if (s === 2) this.breath([[set[cell[1]], 1.5], [set[cell[2]], 3.4]], t0 + len + 0.6, { far: true, pan: 0.45 });
+    if (s === 3) this.s.oneShot('suzu', t0 + len, { gain: 0.35, pan: 0.2 });
+    this.hold(t0 + len);
+  }
+
+  // the flowers leave the water. The strings the visitor touched on the way come back, slowly, and the runs under them
+  // climb as the flowers do; all of it leans on the sun
+  gather(t0, until = 20) {
+    if (!this.ready) return;
+    this.mode = 'hira';
+    const end = t0 + until, own = this.hand.length ? this.hand : [6, 7, 9, 8];
+    own.forEach((i, k) => this.str(i, t0 + k * 1.25, { vel: 0.44 + k * 0.03, yuri: 12 }));
+    for (let t = t0 + own.length * 1.25 + 0.8, k = 0; t < end - 1.5; k++) {
+      const n = Math.min(9, 4 + k), from = Math.min(1 + k, 4);
+      const soft = 0.5 + 0.42 * smoothstep(0, 1, (t - t0) / until);
+      this.sararin(t, from, n, soft);
+      this.str(from, t, { vel: 0.8 * soft });
+      t += Math.max(1.5, 2.9 - k * 0.28);
+    }
+    this.swellUntil = end + 11;
+    this.next.shaku = end + 60;
+  }
+
+  // the sun is over the ridge: Sakura Sakura once, in octaves, the flute with it and the shō open behind
+  crown(t0) {
+    if (!this.ready) return;
+    this.mode = 'hira';
+    this.nagashi(t0 - 0.55, 12, 5);
+    const len = this.sakura(t0, true);
+    this.hand.length = 0;
+    this.still = false; this.place = 'lake';
+    this.danmonoUntil = 0; this.hold(t0 + len, 7);
+  }
+
   // ------------------------------------------------------------ the conductor
   modeFor(c) {
     const base = ['hira', 'yo', 'kumoi', 'kumoi'][c.season];
@@ -366,6 +444,12 @@ export class Score {
 
   update(now, c) {
     if (!this.ready) return;
+    if (this.still) {
+      this.shoBus.gain.setTargetAtTime(now < this.swellUntil ? 0.44 : 0.12, now, now < this.swellUntil ? 10 : 3);
+      if (now > this.sho.until - 0.5) this.sho.until = this.shoChord(Math.max(now + 0.05, this.sho.until));
+      if (now > this.next.shaku) { this.mode = 'hira'; const s = MODES.hira.shaku; this.next.shaku = now + this.breath([[s[pick([2, 3])], R(1.4, 2)], [s[pick([0, 1])], R(3, 4)]], now + 0.2, { far: true, pan: 0.35 }) + R(7, 11); }
+      return;
+    }
     if (c.place !== this.place) this.arrive(c.place, now, c);
     const p = PLACE[c.place] || PLACE.sakura;
     // jo-ha-kyū over the place: quiet on arrival, fuller through the middle, thinning before the next
@@ -375,7 +459,7 @@ export class Score {
     const shakuW = p.shaku * arc * hush * (0.75 + c.night * 0.5 + c.mist * 0.3 + c.rain * 0.3);
 
     // the shō holds through its places; its chords change when one ends
-    const shoTarget = p.sho * (0.75 + 0.25 * (1 - c.daylight)) * (c.season === 3 ? 0.8 : 1);
+    const shoTarget = now < this.swellUntil ? 1.15 : p.sho * (0.75 + 0.25 * (1 - c.daylight)) * (c.season === 3 ? 0.8 : 1);
     this.shoBus.gain.setTargetAtTime(shoTarget * 0.32, now, 3);
     if (shoTarget > 0.05 && now > this.sho.until - 0.5) this.sho.until = this.shoChord(Math.max(now + 0.05, this.sho.until));
 

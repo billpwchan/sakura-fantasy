@@ -2,7 +2,7 @@
 // scene (colour + depth), absorption by optical path, sun glitter, lantern glint columns, rain rings,
 // the boat's Kelvin wake and bow wave, shoreline foam and petals resting on the surface.
 import * as THREE from 'three';
-import { U, UNIFORMS_GLSL, NOISE, ATMOS, MAX_LAMPS } from '../core/shared.js';
+import { U, UNIFORMS_GLSL, SEASON, NOISE, ATMOS, MAX_LAMPS } from '../core/shared.js';
 import { riverAt, LAKE } from './layout.js';
 import { T_Z0, T_Z1 } from './terrain-gen.js';
 
@@ -79,6 +79,8 @@ export class Reflection {
   constructor() {
     // mipmapped and anisotropic: the water blurs its reflection by choosing the footprint of a single fetch
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 8 });
+    // and the one that shows another season than the land's (journey/mirror.js)
+    this.other = this.rt.clone();
     this.cam = new THREE.PerspectiveCamera();
     this.cam.matrixAutoUpdate = true;
     this.textureMatrix = new THREE.Matrix4();
@@ -92,8 +94,8 @@ export class Reflection {
     // [mesh with its own bounding sphere, distance]: too small beyond it to show in the ripples
     this.skip = [];
   }
-  setSize(w, h) { this.rt.setSize(Math.max(1, w), Math.max(1, h)); }
-  render(renderer, scene, camera, layersMask) {
+  setSize(w, h) { this.rt.setSize(Math.max(1, w), Math.max(1, h)); this.other.setSize(Math.max(1, w), Math.max(1, h)); }
+  render(renderer, scene, camera, layersMask, target = this.rt) {
     const cam = this.cam, n = this.normal;
     const camPos = this._v.setFromMatrixPosition(camera.matrixWorld);
     const origin = this._t.set(0, this.planeY, 0);
@@ -101,10 +103,10 @@ export class Reflection {
     const view = this._view.subVectors(origin, camPos).reflect(n).negate().add(origin);
     this._r.extractRotation(camera.matrixWorld);
     const look = this._la.set(0, 0, -1).applyMatrix4(this._r).add(camPos);
-    const target = this._target.subVectors(origin, look).reflect(n).negate().add(origin);
+    const aim = this._target.subVectors(origin, look).reflect(n).negate().add(origin);
     cam.position.copy(view);
     cam.up.set(0, 1, 0).applyMatrix4(this._r).reflect(n);
-    cam.lookAt(target);
+    cam.lookAt(aim);
     cam.far = camera.far; cam.near = camera.near;
     cam.updateMatrixWorld();
     cam.projectionMatrix.copy(camera.projectionMatrix);
@@ -124,7 +126,7 @@ export class Reflection {
     pm[2] = clip.x; pm[6] = clip.y; pm[10] = clip.z + 1.0; pm[14] = clip.w;
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     cam.layers.mask = layersMask;
-    renderer.setRenderTarget(this.rt);
+    renderer.setRenderTarget(target);
     renderer.clear();
     // the shadow map is drawn inside the first render of the frame; once it exists, keep it out of this one so it never
     // sees the stand-ins (the mirror then reads last frame's map). The very first frame has to create it here.
@@ -150,6 +152,12 @@ export function createWater(reflection) {
   const uniforms = {
     ...U,
     tReflect: { value: reflection.rt.texture },
+    tOther: { value: reflection.other.texture },
+    uRing: { value: new THREE.Vector4(0, 0, 0, 0) }, // where the water shows another season: x, z, radius; how much brighter that season's light is
+    uClear: { value: new THREE.Vector4(1, 1, 0, 0) }, // and how that water lies: ripples, and the mirror's strength (gain, floor); w: all of the water lies so
+    uGlare: { value: new THREE.Vector4(0, 1, 0, 1) }, // the light over the water, and how much of it clears the hills
+    uGlareB: { value: new THREE.Vector4(0, 1, 0, 1) }, // the same for the other season, and its colour
+    uGlareCol: { value: new THREE.Vector3() },
     tScene: { value: null },
     tDepth: { value: null },
     tRipple: { value: rippleTexture() },
@@ -182,8 +190,10 @@ export function createWater(reflection) {
       precision highp float;
       varying vec3 vWP; varying vec4 vRefl; varying float vViewZ;
       ${UNIFORMS_GLSL}
+      ${SEASON}
       ${NOISE}
       ${ATMOS}
+      uniform sampler2D tOther; uniform vec4 uRing, uGlare, uGlareB; uniform vec4 uClear; uniform vec3 uGlareCol;
       uniform sampler2D tReflect, tScene, tDepth, tRipple;
       uniform highp sampler2D tRiver;
       vec4 riverRow(float z){
@@ -282,6 +292,7 @@ export function createWater(reflection) {
 
       void main(){
         vec3 wp = vWP;
+        sfSeason(wp);
         float petPx = length(fwidth(wp.xz));
         // the pixel's footprint on the surface, across the view and along it (taken before anything discards)
         float footS = length(dFdx(wp.xz)), footF = length(dFdy(wp.xz));
@@ -327,6 +338,17 @@ export function createWater(reflection) {
         n += rip(wp.xz / 31.0 + wdir * uTime * 0.012 + 0.37) * 0.2;
         // rain
         n += rainRings(wp.xz, uTime) * uRain * 1.4;
+
+        // inside the ring the river mirrors another season, lies stiller and mirrors more strongly; its edge is the
+        // crest that opens it
+        float other = 0.0;
+        if (uRing.z > 0.0) {
+          vec2 rq = wp.xz - uRing.xy;
+          float rd = length(rq), rx = uRing.z - rd - (sfNoise(wp.xz * 0.9) - 0.5) * min(1.4, uRing.z * 0.2);
+          other = smoothstep(-0.25, 0.65 + uRing.z * 0.03, rx);
+          n *= mix(1.0, uClear.x, max(other, uClear.w));
+          if (uRing.z < 400.0) n += rq / max(rd, 1e-3) * exp(-rx * rx * 1.6 / (1.0 + uRing.z * 0.02)) * sin(rx * 4.6) * 1.3 * smoothstep(400.0, 60.0, uRing.z);
+        }
 
         // the boat: Kelvin wake along its track, a bow wave, hull foam
         float foam = 0.0;
@@ -521,7 +543,9 @@ export function createWater(reflection) {
         float gm = max(length(gF), length(gS));
         if (!(gm < 1e4)) { gF = vec2(0.0, rtex.y); gS = vec2(rtex.x, 0.0); }
         else if (gm > 0.08) { gF *= 0.08 / gm; gS *= 0.08 / gm; }
-        vec3 refl = min(textureGrad(tReflect, clamp(ruv, 0.001, 0.999), gS, gF).rgb, vec3(64.0));
+        ruv = clamp(ruv, 0.001, 0.999);
+        vec3 refl = other < 1.0 ? min(textureGrad(tReflect, ruv, gS, gF).rgb, vec3(64.0)) : vec3(0.0);
+        if (other > 0.0) refl = mix(refl, min(textureGrad(tOther, ruv, gS, gF).rgb, vec3(64.0)) * uRing.w, other);
 
         // refraction through the scene copy; never pull colour from in front of the surface
         vec2 off = N.xz * 0.045 * clamp(thick / 2.0, 0.0, 1.0);
@@ -539,10 +563,10 @@ export function createWater(reflection) {
         body = mix(body, body * vec3(0.8, 1.05, 1.15), uSeason.w);
         vec3 water = under * absorb + body * (1.0 - exp(-path * 0.6));
 
-        vec3 col = mix(water, refl, F);
+        vec3 col = mix(water, refl, mix(F, clamp(F * uClear.y + uClear.z, 0.0, 1.0), max(other, uClear.w)));
 
         // sun glitter (the key light, moon at night)
-        vec3 L = uSunDir;
+        vec3 L = other > 0.5 ? uGlareB.xyz : uGlare.xyz;
         vec3 H = normalize(L + V);
         float nh = max(dot(N, H), 0.0);
         // the sharp lobe rides the long ripple crests; a fine twinkling mask breaks those lines into glitter
@@ -552,7 +576,7 @@ export function createWater(reflection) {
         float sig2 = sigF * sigF;
         float eS = clamp(1.0 / (sig2 + 0.0016), 60.0, 600.0);
         float spec = pow(nh, eS) * eS * 0.03 * smoothstep(0.5, 0.78, tw) * 2.8 + pow(nh, 90.0) * 0.6;
-        col += uSunCol * spec * smoothstep(-0.02, 0.05, L.y);
+        col += (other > 0.5 ? uGlareCol * uGlareB.w * other * uRing.w : uSunCol * uGlare.w * (1.0 - other)) * spec * smoothstep(-0.02, 0.05, L.y);
 
         // lantern glints: each lamp's image smeared into a column by the ripples
         for (int i = 0; i < ${MAX_LAMPS}; i++){

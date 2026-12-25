@@ -197,6 +197,8 @@ export function createTerrain(data, tex) {
           cov *= smoothstep(0.05, 0.6, wp.y);
           vec3 sc = vec3(0.82, 0.86, 0.93);
           if (detail > 0.0) sc = mix(sc, textureGrad(tSnowC, uv / 4.0, dFdx(uv) / 4.0, dFdy(uv) / 4.0).rgb * (0.86 / 0.383), detail); // the scan is a grey card's worth too dark
+          // a wooded mountainside under snow is trunks and needles and their shade as much as it is snow
+          sc *= 1.0 - 0.5 * smoothstep(0.25, 0.8, forest + (nA - 0.5) * 0.5) * smoothstep(90.0, 260.0, dist);
           alb = mix(alb, sc, cov);
           tn = normalize(mix(tn, vec3(0.0, 0.0, 1.0), cov * 0.6));
           rough = mix(rough, 0.6, cov);

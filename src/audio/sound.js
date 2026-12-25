@@ -177,14 +177,14 @@ export class Sound {
 
     const pink = noiseBuffer(ctx, 6, true), white = noiseBuffer(ctx, 4, false);
     this.white = white;
-    const loop = (buf, filters, gain) => {
+    const loop = (buf, filters, gain, to = this.amb) => {
       const s = ctx.createBufferSource();
       s.buffer = buf; s.loop = true;
       let node = s;
       for (const f of filters) { node.connect(f); node = f; }
       const g = ctx.createGain();
       g.gain.value = gain;
-      node.connect(g).connect(this.amb);
+      node.connect(g).connect(to);
       s.start(0, Math.random() * 2);
       return g;
     };
@@ -198,6 +198,10 @@ export class Sound {
     this.rain = loop(white, [bq('highpass', 900), bq('lowpass', 7000)], 0.0);
     this.rainLo = loop(pink, [bq('lowpass', 260)], 0.0);
     this.leaves = loop(white, [bq('bandpass', 5200, 0.5)], 0.0);
+    // the waterfall: the pool's low roar and the hiss of it breaking on the ledges, from where it stands
+    this.fallPan = ctx.createStereoPanner(); this.fallPan.connect(this.amb); this.fallPan.connect(this.send(0.2));
+    this.fallLo = loop(pink, [bq('highpass', 60), bq('lowpass', 520)], 0.0, this.fallPan);
+    this.fallHi = loop(white, [bq('highpass', 1100), bq('lowpass', 5200)], 0.0, this.fallPan);
 
     this.bank = new Bank(ctx);
     this.score = new Score(this);
@@ -341,7 +345,7 @@ export class Sound {
     }
   }
 
-  creak(when) {
+  creak(when, k = 1) {
     // the ro working against its pin
     const ctx = this.ctx;
     const n = ctx.createBufferSource();
@@ -352,7 +356,7 @@ export class Sound {
     bp.frequency.linearRampToValueAtTime(620 + Math.random() * 120, when + 0.28);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, when);
-    g.gain.linearRampToValueAtTime(0.09, when + 0.06);
+    g.gain.linearRampToValueAtTime(0.09 * k, when + 0.06);
     g.gain.linearRampToValueAtTime(0, when + 0.3);
     n.connect(bp).connect(g).connect(this.amb);
     n.start(when, Math.random() * 3); n.stop(when + 0.32);
@@ -363,7 +367,7 @@ export class Sound {
     lp.type = 'bandpass'; lp.frequency.value = 700; lp.Q.value = 0.8;
     const sg = ctx.createGain();
     sg.gain.setValueAtTime(0, when + 0.1);
-    sg.gain.linearRampToValueAtTime(0.05, when + 0.3);
+    sg.gain.linearRampToValueAtTime(0.05 * k, when + 0.3);
     sg.gain.linearRampToValueAtTime(0, when + 0.8);
     s.connect(lp).connect(sg).connect(this.amb);
     s.start(when + 0.1, Math.random() * 3); s.stop(when + 0.85);
@@ -397,6 +401,18 @@ export class Sound {
     }
   }
 
+  // the air taking hold of the trees, and letting them go
+  swell(when, dur) {
+    const ctx = this.ctx, n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner();
+    n.buffer = this.white; n.loop = true;
+    f.type = 'bandpass'; f.Q.value = 0.45;
+    f.frequency.setValueAtTime(700, when); f.frequency.linearRampToValueAtTime(3600, when + dur * 0.55); f.frequency.linearRampToValueAtTime(1100, when + dur);
+    g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(0.085, when + dur * 0.5); g.gain.linearRampToValueAtTime(0, when + dur);
+    p.pan.setValueAtTime(-0.5, when); p.pan.linearRampToValueAtTime(0.5, when + dur);
+    n.connect(f).connect(g).connect(p).connect(this.amb);
+    n.start(when, Math.random() * 2); n.stop(when + dur + 0.1);
+  }
+
   // ------------------------------------------------------------ the frame
   every(key, now, min, max) {
     if (now < (this.next[key] || 0)) return false;
@@ -427,9 +443,13 @@ export class Sound {
     this.ramp(this.rainLo, s.rain * 0.16);
     this.ramp(this.leaves, (0.015 + s.wind * 0.05) * (1 - sw.w * 0.8) * (1 - pw.gorge));
 
+    const roar = 1 / (1 + (s.fall / 26) ** 2);
+    this.ramp(this.fallLo, 0.62 * roar, 0.5); this.ramp(this.fallHi, 0.075 * roar * roar, 0.5);
+    this.fallPan.pan.setTargetAtTime(s.fallPan * 0.7, now, 0.4);
+
     if (s.oarPhase - this.lastPhase > Math.PI && s.speed > 0.4) {
       this.lastPhase = s.oarPhase;
-      this.creak(now + 0.02);
+      this.creak(now + 0.02, 1 + sw.w * 0.9); // in the snow it is almost the only voice
     }
 
     // recorded beds, each where and when it belongs
@@ -498,8 +518,10 @@ export class Sound {
     if (kind === 'boom') this.boom(now + data.delay, data.dist);
     if (kind === 'thunder') this.thunder(now + data.delay, data.dist);
     if (kind === 'drop') {
-      // a drop: a bubble's rising note, and a smaller one after it
-      const k = clamp(9 / (6 + data.dist), 0.08, 0.7);
+      // the water answers with a string: the next one of the mode the place is in, up and down like a hand trying them
+      this.score.touch(now + 0.03, data.n, data.pan);
+      // and the drop itself: a bubble's rising note, and a smaller one after it
+      const k = clamp(9 / (6 + data.dist), 0.08, 0.7) * 0.6;
       for (const [dt, f, g] of [[0.02, 620, 1], [0.13, 910, 0.45]]) {
         const o = this.ctx.createOscillator(), a = this.ctx.createGain(), p = this.ctx.createStereoPanner(), t = now + dt, q = f * R(0.85, 1.2);
         o.frequency.setValueAtTime(q, t); o.frequency.exponentialRampToValueAtTime(q * 2.1, t + 0.09);
@@ -509,21 +531,14 @@ export class Sound {
         o.start(t); o.stop(t + 0.2);
       }
     }
+    if (kind === 'turn') this.score.turn(now + 0.1, data.season); // the ring opens
+    if (kind === 'rise') { this.score.rise(now + 0.2, data.season); this.swell(now, 9); }
     if (kind === 'shake') this.rustle(now + 0.02, clamp(9 / (5 + data.dist), 0.1, 1) * (data.snow ? 0.5 : 1));
+    if (kind === 'ashore') this.score.hush();
     if (kind === 'slip') { this.oneShot('suzu', now + 0.1, { gain: 0.5, pan: 0.25 }); this.rustle(now + 0.5, 0.5); }
     if (kind === 'paper') { this.rustle(now + 0.1, 0.9); this.rustle(now + 1.5, 0.7); this.rustle(now + 2.7, 0.5); }
-    if (kind === 'bloom') {
-      // the bowl bell, and then the koto plays Sakura Sakura once through its opening
-      this.oneShot('keisu', now + 0.05, { gain: 0.4, lp: 7000 });
-      const sc = this.score;
-      if (sc.ready) {
-        sc.mode = 'hira';
-        const t0 = now + 2.4, len = sc.sakura(t0);
-        sc.visit.sakura = true;
-        sc.floorUntil = t0 + len;
-        sc.next.koto = t0 + len + 4;
-        sc.next.shaku = t0 + len + 2;
-      }
-    }
+    // the end of the year: the flowers leave the water, and then the sun
+    if (kind === 'bloom') { this.oneShot('keisu', now + 0.05, { gain: 0.4, lp: 7000 }); this.swell(now + 1, 16); this.score.gather(now + 1.6, data.until); }
+    if (kind === 'sun') { this.bell(now + 0.05, 46, 0); this.score.crown(now + 1.1); }
   }
 }

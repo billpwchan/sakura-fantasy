@@ -121,6 +121,7 @@ export class Post {
       uniform float uExposure, uBloom, uShaft, uTime, uSharpen, uVignette, uSat, uFade, uChroma;
       uniform vec3 uWB, uFadeCol, uShaftCol, uLift;
       uniform vec2 uSunUv; uniform float uSunVeil, uAspect, uNightK;
+      uniform sampler2D tHold; uniform float uHold;
       varying vec2 vUv;
 
       vec3 aces(vec3 x){
@@ -131,6 +132,8 @@ export class Post {
         vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
         return clamp(m2 * (a / b), 0.0, 1.0);
       }
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
       vec3 toSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 
       // Catmull-Rom upscale in five bilinear taps (the four corner taps weigh almost nothing and are dropped).
@@ -201,6 +204,11 @@ export class Post {
 
         t = mix(t, uFadeCol, uFade);
         vec3 o = toSRGB(clamp(t, 0.0, 1.0));
+        // out of the picture before, in long level bands, the way mist parts one scene from the next on a scroll
+        if (uHold > 0.0) {
+          float b = soft(vec2(vUv.x * 1.3, vUv.y * 7.0)) * 0.6 + soft(vec2(vUv.x * 2.9 + 4.0, vUv.y * 17.0)) * 0.4;
+          o = mix(o, texture2D(tHold, vUv).rgb, smoothstep(0.0, 0.42, uHold * 1.42 - b));
+        }
         // film grain + dither
         float g = fract(sin(dot(vUv * 1000.0 + uTime * 7.13, vec2(12.9898, 78.233))) * 43758.5453);
         float g2 = fract(sin(dot(vUv * 1000.0 - uTime * 3.71, vec2(39.346, 11.135))) * 24634.6345);
@@ -215,8 +223,19 @@ export class Post {
         uWB: { value: new THREE.Vector3(1, 1, 1) }, uFadeCol: { value: new THREE.Vector3(0, 0, 0) },
         uShaftCol: { value: new THREE.Vector3(1, 0.7, 0.4) }, uLift: { value: new THREE.Vector3(0.01, 0.012, 0.016) },
         uSunUv: { value: new THREE.Vector2(-9, -9) }, uSunVeil: { value: 0 }, uAspect: { value: 1 }, uNightK: { value: 0 },
+        tHold: { value: null }, uHold: { value: 0 },
       }
     );
+  }
+
+  // keeps the picture on the screen, to dissolve out of it
+  keep(w, h) {
+    if (!this.held) this.held = new THREE.WebGLRenderTarget(w, h, { type: THREE.UnsignedByteType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
+    this.held.setSize(w, h);
+    const u = this.composite.uniforms;
+    u.uHold.value = 0; u.tHold.value = null;
+    this.fs.render(this.renderer, this.composite, this.held);
+    u.tHold.value = this.held.texture; u.uHold.value = 1;
   }
 
   setSize(w, h) {

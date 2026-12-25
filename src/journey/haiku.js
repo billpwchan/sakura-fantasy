@@ -9,6 +9,7 @@ export const POETS = {
   ryokan: { jp: '良寛', seal: '寛', en: 'Ryōkan' },
   chiyo: { jp: '千代女', seal: '千', en: 'Chiyo-ni' },
   ransetsu: { jp: '嵐雪', seal: '嵐', en: 'Ransetsu' },
+  moritake: { jp: '守武', seal: '武', en: 'Moritake' },
   shonagon: { jp: '清少納言', seal: '清', en: 'Sei Shōnagon, <span class="w">The Pillow Book</span>, c. 1000' },
 };
 
@@ -56,6 +57,9 @@ export const HAIKU = {
     { jp: ['旅に病んで', '夢は枯野を', 'かけ廻る'], en: ['Ill on a journey —', 'my dreams go wandering', 'over withered fields'], by: 'basho' },
   ],
 };
+
+// for the flowers going back to the branch: Arakida Moritake (1473-1549), who had watched one do it
+export const RETURN = { jp: ['落花枝に', 'かへると見れば', '胡蝶哉'], en: ['A fallen flower', 'returning to its branch?', 'No, a butterfly'], by: 'moritake' };
 
 export const SEASON_CARDS = [
   { jp: '春', kana: 'はる', en: 'The Spring Scroll' },

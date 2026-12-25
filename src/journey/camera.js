@@ -49,6 +49,8 @@ export class Director {
         this.lookYaw = clamp(this.lookYaw - dx * 0.004, -2.4, 2.4);
         this.lookPitch = clamp(this.lookPitch - dy * 0.003, -0.5, 0.7);
       } else {
+        if (this.mode === 'shot' && !this.scripted?.reel) return;
+        if (this.scripted?.reel && this.mode === 'shot') this.release();
         if (this.mode === 'cinema' || HELD.includes(this.mode)) this.setMode('follow');
         this.wantYaw -= dx * 0.005;
         this.wantPitch = clamp(this.wantPitch + dy * 0.003, -0.05, 1.25);
@@ -62,6 +64,7 @@ export class Director {
       e.preventDefault();
       this.idle = 0;
       if (this.mode === 'seat') { this.fov = clamp(this.fov + e.deltaY * 0.02, 22, 70); return; }
+      if (this.mode === 'shot') { if (!this.scripted?.reel) return; this.release(); }
       if (this.mode === 'cinema' || HELD.includes(this.mode)) this.setMode('follow');
       this.wantDist = clamp(this.wantDist * Math.exp(e.deltaY * 0.0012), 4.5, 90);
       this.guided = 0;
@@ -73,6 +76,7 @@ export class Director {
     dom.addEventListener('touchmove', (e) => {
       if (e.touches.length === 2 && pinch0) {
         const d = this.pinchD(e.touches);
+        if (this.mode === 'shot') { if (!this.scripted?.reel) return; this.release(); }
         this.wantDist = clamp(this.wantDist * (pinch0 / d), 4.5, 90);
         this.guided = 0;
         this.idle = 0;
@@ -95,9 +99,23 @@ export class Director {
   }
 
   // frame(shot, pos, look) sets the camera each frame; ease: seconds to get there from here, 0 cuts
-  play({ frame, tall, fov = 45, fovTall = fov, ease = 0 }) {
-    this.scripted = { frame, tall, fov: this.camera.aspect < 1 ? fovTall : fov, ease, t: 0, pos0: this.pos.clone(), look0: this.look.clone(), fov0: this.camera.fov };
+  play({ frame, tall, fov = 45, fovTall = fov, ease = 0, reel = false }) {
+    this.scripted = { reel, frame, tall, fov: this.camera.aspect < 1 ? fovTall : fov, ease, t: 0, pos0: this.pos.clone(), look0: this.look.clone(), fov0: this.camera.fov };
     if (this.mode !== 'shot' && this.mode !== 'photo') this.setMode('shot');
+  }
+
+  // out of a composed shot into the hand's own camera, from exactly where it stands
+  release() {
+    const b = this.boat, p = this.pos;
+    this.setMode('follow');
+    if (!b) return;
+    const dx = p.x - b.x, dy = p.y - 1.4, dz = p.z - b.z, d = clamp(Math.hypot(dx, dy, dz), 4.5, 90);
+    this.yaw = this.wantYaw = Math.atan2(dx, dz) - b.heading - Math.PI;
+    this.pitch = this.wantPitch = clamp(Math.asin(clamp(dy / d, -1, 1)), -0.05, 1.25);
+    this.dist = this.wantDist = d;
+    this.fov = this.camera.fov;
+    this.guided = 0;
+    this.idle = 0;
   }
 
   // composed shots for cinema mode, relative to the boat
@@ -117,6 +135,7 @@ export class Director {
 
   update(dt, boat) {
     const cam = this.camera;
+    this.boat = boat;
     const h = boat.heading;
     const fx = Math.sin(h), fz = Math.cos(h);
     const k = 1 - Math.exp(-dt * 3.2);

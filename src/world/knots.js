@@ -152,12 +152,13 @@ export function andon(wood) {
   return merged(g);
 }
 
-// Where the rack stands: under the boughs on the side where the boat lies, its knots toward the trunk, so that somebody
-// tying one looks past it at the lake, the boat and the great torii, with the shrine just out of sight. The tree is
-// grown round this place: it hangs a few twigs beyond the cord and none before it
+// Where the rack stands: under the boughs, to the right of the island's shrine as one comes ashore, its knots toward the
+// lake. Whoever comes up from the water walks in under the curtains to it, and tying a slip has the tree before them; so
+// the tree is grown round this place: it hangs a few twigs beyond the cord, and leaves a way in to it from the shore
+export const WAY = { x: 13.6, z: 69 }; // from the tree to where it is seen from on the water, along that way in
 export function rackPlace(x, z) {
-  const mid = V(x - 7.6, 0, z + 8.4), a = -0.1; // the way somebody there looks, from straight down the lake
-  const face = V(-Math.sin(a), 0, -Math.cos(a)), along = V(-face.z, 0, face.x);
+  const mid = V(x + 7.6, 0, z + 8.4), a = Math.atan2(WAY.x - 7.6, WAY.z - 8.4);
+  const face = V(Math.sin(a), 0, Math.cos(a)), along = V(-face.z, 0, face.x);
   mid.y = terrainHeight(mid.x, mid.z);
   const knot = mid.clone().add(V(0, ROWS[0], 0));
   // twig ends, in metres: beyond the cord, along it, above it
@@ -165,8 +166,9 @@ export function rackPlace(x, z) {
     .map(([d, u, h]) => knot.clone().addScaledVector(face, -d).addScaledVector(along, u).add(V(0, h, 0)));
   // whether a point is where the rest of the tree's twigs would hang in the way
   const clear = (q) => {
-    const dx = q.x - knot.x, dz = q.z - knot.z, d = -(dx * face.x + dz * face.z), u = dx * along.x + dz * along.z;
-    return d < -2.2 || d > 2.8 || Math.abs(u) > 2.4 || q.y > knot.y + 0.75 + Math.max(0, d) * 0.3;
+    const dx = q.x - knot.x, dz = q.z - knot.z, d = -(dx * face.x + dz * face.z), u = Math.abs(dx * along.x + dz * along.z);
+    if (d < -2.2) return u > 2.1 || q.y > knot.y + 1.5; // the way in
+    return d > 2.8 || u > 2.4 || q.y > knot.y + 0.75 + Math.max(0, d) * 0.3;
   };
   return { mid, along, face, twigs, clear };
 }
@@ -225,7 +227,7 @@ export function createKnots(tex, place) {
     racks.forEach(({ g }, i) => { g.visible = i === 0 || n > PER_RACK * i; });
   };
   show(0);
-  // a paper andon on the tree's side, behind whoever is tying, lights the slips
+  // a paper andon behind whoever is tying lights the slips
   const ap = racks[0].c.clone().addScaledVector(along, -1.05).addScaledVector(face, 1.5);
   ap.y = terrainHeight(ap.x, ap.z);
   const light = andon(wood);

@@ -14,6 +14,16 @@ const HEAD = /* glsl */ `
   ${NOISE}
   ${ATMOS}
   float sfTrans(vec3 wp){ vec3 v = wp - cameraPosition; float d = length(v); return exp(-sfOptical(cameraPosition, v / max(d, 1e-4), d)); }
+  // a momiji leaf: seven slender fingers on a small palm, and its stalk
+  float sfMomiji(vec2 q){
+    q = vec2(abs(q.x), q.y + 0.3); float m = smoothstep(0.27, 0.22, length(q));
+    vec4 an = vec4(0.0, 0.8, 1.5, 2.2), le = vec4(1.24, 1.1, 0.84, 0.5);
+    for (int i = 0; i < 4; i++) {
+      vec2 d = vec2(sin(an[i]), cos(an[i])); float u = dot(q, d) / le[i], w = abs(q.x * d.y - q.y * d.x);
+      m = max(m, step(0.0, u) * smoothstep(0.03, -0.03, w - 0.2 * le[i] * pow(max(4.0 * u * (1.0 - u), 0.0), 0.8)));
+    }
+    return max(m, smoothstep(0.045, 0.02, q.x) * step(q.y, 0.0) * step(-0.62, q.y));
+  }
 `;
 
 function quadGeo(count, attrs) {
@@ -90,7 +100,7 @@ function fallers() {
         vec3 rel = (p - c0) / (box * 0.5);
         float edge = 1.0 - smoothstep(0.75, 1.0, max(abs(rel.x), max(abs(rel.y), abs(rel.z))));
         // nothing may brush the lens: very near flakes and petals would fill the frame as flat blobs
-        vAlpha = edge * smoothstep(0.6, 1.8, distance(p, cameraPosition));
+        vAlpha = edge * smoothstep(kind < 1.5 ? 1.6 : 0.6, kind < 1.5 ? 4.0 : 1.8, distance(p, cameraPosition));
         vec3 corner = position;
         vec3 wp;
         if (kind < 1.5) {
@@ -136,11 +146,7 @@ function fallers() {
           // shed by the sacred tree at night, they carry its glow
           col = mix(col, vec3(1.0, 0.5, 0.72) * (0.55 + 0.45 * smoothstep(-0.9, 0.6, q.y)), uGlow);
         } else if (vKind < 1.5) {
-          // a maple leaf: five lobes in polar form
-          float ang = atan(q.x, q.y);
-          float r = length(q);
-          float lobes = 0.62 + 0.3 * pow(abs(cos(ang * 2.5)), 0.6);
-          a = smoothstep(lobes, lobes - 0.08, r);
+          a = sfMomiji(q);
           col = mix(vec3(0.7, 0.07, 0.02), vec3(0.85, 0.42, 0.04), step(0.6, fract(vWP.x * 3.1 + vWP.z * 1.7))) * lit * 0.9;
         } else if (vKind < 2.5) {
           float d = length(q);
@@ -148,7 +154,7 @@ function fallers() {
           col = vec3(0.92, 0.95, 1.0) * (uAmbUp * 1.5 + uSunCol * 0.12 + 0.03);
         } else {
           // brighter at the head, thinning into the trail; the nearest drops are only a blur
-          a = smoothstep(1.0, 0.0, abs(q.x)) * smoothstep(1.0, 0.5, abs(q.y)) * mix(0.35, 1.0, smoothstep(-1.0, 0.8, -q.y)) * 0.36;
+          a = smoothstep(1.0, 0.0, abs(q.x)) * smoothstep(1.0, 0.5, abs(q.y)) * mix(0.35, 1.0, smoothstep(-1.0, 0.8, -q.y)) * 0.6;
           a *= smoothstep(1.2, 4.0, distance(vWP, cameraPosition));
           col = (uAmbUp * 1.4 + uSunCol * 0.04 + uFlash * 1.5 + 0.015);
         }
@@ -397,9 +403,117 @@ function shaken() {
   return { mesh: fxMesh(geo, mat, 'shaken'), shake };
 }
 
+// ------------------------------------------------------------------ the blossom going back to the branch
+
+// 落花枝にかへると見れば胡蝶哉 (Moritake): petals lift off the water round the island and climb to the tree; here and there
+// one of them turns out to be a butterfly. Each is a pair of wings hinged down the middle
+const RISING = 4600;
+function rising() {
+  const R = rng(1549);
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0, -0.5, 0, 0.5, -0.5, 0, -0.5, 0.5, 0, 0, 0.5, 0, 0.5, 0.5, 0], 3));
+  g.setIndex([0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4]);
+  const A = new Float32Array(RISING * 4), B = new Float32Array(RISING * 4);
+  // most of them keep together in streams, the way a wind takes them; the rest go singly
+  const eyeAt = (te) => 0.2 + 2.1 * smoothstep(3, 30, te + 4);
+  const streams = Array.from({ length: 34 }, () => { const te = 14 * R.next() ** 0.8; return { te, az: eyeAt(te) + R.range(-0.62, 0.62), r: R.range(38, 60), len: R.range(1.6, 4.2), wide: R.range(0.8, 2.2), turn: R.range(0.5, 1.5) * (R.next() < 0.72 ? 1 : -1), ph: R.next() }; });
+  for (let i = 0; i < RISING; i++) {
+    const S = R.next() < 0.74 ? streams[R.int(0, streams.length - 1)] : null, n = () => (R.next() + R.next() + R.next()) / 1.5 - 1;
+    // when it leaves the water; the eye is on its way round the island, and they leave from the water it is passing
+    const te = S ? S.te + S.len * R.next() : 15 * R.next() ** 0.85, az = S ? S.az + (n() * S.wide) / S.r : eyeAt(te) + R.range(-0.75, 0.75), r = S ? S.r + n() * S.wide : R.range(37, 64);
+    A.set([ISLAND.x + Math.sin(az) * r, ISLAND.z + Math.cos(az) * r, te, S ? S.ph * 0.9 + R.next() * 0.1 : R.next()], i * 4);
+    // to the crown: the curtains first, the dome last
+    const h = clamp(te / 15 + R.range(-0.3, 0.3), 0, 1), b = az + (S ? S.turn + R.range(-0.3, 0.3) : R.range(-1.1, 1.1)), out = Math.sqrt(1 - (h * 0.92) ** 2) * R.range(0.7, 1) * 14;
+    B.set([ISLAND.x + Math.sin(b) * out, 4 + h * 19, ISLAND.z + Math.cos(b) * out, R.next()], i * 4);
+  }
+  g.setAttribute('aA', new THREE.InstancedBufferAttribute(A, 4));
+  g.setAttribute('aB', new THREE.InstancedBufferAttribute(B, 4));
+  g.instanceCount = RISING;
+  const uniforms = { ...U, uGo: { value: -1e4 } };
+  const mat = new THREE.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      ${HEAD}
+      #define SF_TREE vec2(${ISLAND.x.toFixed(1)}, ${ISLAND.z.toFixed(1)})
+      attribute vec4 aA; attribute vec4 aB;
+      uniform float uGo;
+      varying vec2 vUv; varying vec3 vWP; varying vec3 vN; varying float vA, vFly;
+      vec3 way(float u){
+        float e = smoothstep(0.0, 1.0, u);
+        // round the tree as they come in to it: by angle and distance, not straight
+        vec2 c = SF_TREE, a = vec2(aA.x, aA.y) - c, b = aB.xz - c;
+        float ra = length(a), rb = length(b), ta = atan(a.x, a.y), d = atan(b.x, b.y) - ta;
+        d -= 6.2832 * floor((d + 3.1416) / 6.2832);
+        float k = pow(e, 1.25), t = ta + d * k * k, r = mix(ra, rb, k);
+        vec3 p = vec3(c.x + sin(t) * r, mix(0.03, aB.y, pow(e, 0.95)), c.y + cos(t) * r);
+        float s = sin(3.1416 * u), ph = aA.w * 40.0;
+        // the stream itself sways, and each petal in it a little on its own
+        p += vec3(sin(uTime * 0.55 + r * 0.16 + ph), 0.5 * sin(uTime * 0.7 + r * 0.2 + ph * 1.7), cos(uTime * 0.5 + r * 0.14 + ph * 1.3)) * s * 1.7;
+        return p + vec3(sin(uTime * 1.9 + aB.w * 60.0), 0.6 * sin(uTime * 2.3 + aB.w * 90.0), cos(uTime * 1.6 + aB.w * 75.0)) * s * 0.35;
+      }
+      void main(){
+        float age = uTime - uGo - aA.z, dur = 9.5 + aA.w * 3.0 + aB.w * 1.2, u = age / dur;
+        if (age < 0.0 || u > 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        vFly = step(0.965, aB.w);
+        vec3 p = way(u), v = way(min(u + 0.004, 1.0)) - p;
+        float d = distance(p, cameraPosition);
+        // petals tumble as they climb; a butterfly holds its body level and beats its wings
+        float a1 = uTime * (1.3 + aB.w * 2.2) * smoothstep(0.0, 0.08, u) + aA.w * 20.0, a2 = aB.w * 6.28;
+        vec3 n = normalize(mix(vec3(0.0, 1.0, 0.0), vec3(sin(a1) * cos(a2), cos(a1), sin(a1) * sin(a2)), smoothstep(0.0, 0.1, u)));
+        vec3 f = normalize(cross(n, vec3(0.31, 0.2, 0.93)));
+        float fold = 0.35;
+        if (vFly > 0.5) {
+          f = normalize(vec3(v.x, v.y * 0.4, v.z) + 1e-4); n = normalize(vec3(0.0, 1.0, 0.0) - f * f.y);
+          fold = sin(uTime * (17.0 + 6.0 * aA.w) + aA.w * 30.0) * 1.05 + 0.25;
+          p.y += 0.12 * sin(uTime * 8.0 + aA.w * 30.0);
+        }
+        vec3 s = cross(f, n);
+        float size = (vFly > 0.5 ? 0.17 : 0.07 + 0.03 * aA.w) * clamp(d / 16.0, 1.0, vFly > 0.5 ? 2.0 : 2.8);
+        float wing = abs(position.x) * 2.0;
+        vN = normalize(n * cos(fold) - s * sign(position.x + 1e-4) * sin(fold));
+        vWP = p + (s * position.x * cos(fold) + n * wing * 0.5 * sin(fold) + f * position.y) * size;
+        vA = smoothstep(0.0, 0.05, u) * smoothstep(1.0, 0.94, u) * smoothstep(0.6, 1.6, d);
+        vUv = position.xy + 0.5;
+        gl_Position = projectionMatrix * viewMatrix * vec4(vWP, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      ${HEAD}
+      varying vec2 vUv; varying vec3 vWP; varying vec3 vN; varying float vA, vFly;
+      void main(){
+        vec2 q = vUv * 2.0 - 1.0;
+        float a; vec3 col;
+        if (vFly > 0.5) {
+          // two wings a side: the forewing swept up and out, the hindwing rounder
+          vec2 w = vec2(abs(q.x), q.y);
+          float fore = length((w - vec2(0.46, 0.34)) * mat2(0.86, -0.5, 0.5, 0.86) * vec2(1.9, 2.9)), hind = length((w - vec2(0.36, -0.36)) * vec2(2.7, 2.4));
+          float m = min(fore, hind);
+          a = smoothstep(1.0, 0.86, m);
+          col = mix(vec3(0.93, 0.88, 0.86), vec3(0.62, 0.42, 0.44), smoothstep(0.72, 1.0, m));
+        } else {
+          a = smoothstep(1.0, 0.85, length(q * vec2(1.3, 1.0))) * (1.0 - smoothstep(0.18, 0.0, length(q - vec2(0.0, 0.95))));
+          col = mix(vec3(0.95, 0.72, 0.77), vec3(0.88, 0.46, 0.57), smoothstep(0.2, -0.9, q.y));
+        }
+        // lit by the sky and through by the sun; before dawn they keep a little of the light they had in the water
+        float back = pow(max(dot(normalize(vWP - cameraPosition), uSunDir), 0.0), 6.0);
+        vec3 lit = uAmbUp * 1.25 + uSunCol * (0.16 + 0.12 * abs(dot(normalize(vN), uSunDir)) + 0.3 * back) + vec3(0.12, 0.075, 0.09) * (1.0 - smoothstep(0.0, 0.25, uAmbUp.y));
+        a *= vA;
+        if (a < 0.02) discard;
+        gl_FragColor = vec4(sfAtmos(col * lit, vWP), a);
+      }`,
+  });
+  const mesh = fxMesh(g, mat, 'rising');
+  mesh.visible = false;
+  let until = 0;
+  return {
+    mesh,
+    go(t) { uniforms.uGo.value = t; until = t + 32; mesh.visible = true; },
+    update(t) { if (mesh.visible && t > until) mesh.visible = false; },
+  };
+}
+
 // ------------------------------------------------------------------ hanabi
 
-const SLOTS = 6, PER = 420;
+const SLOTS = 7, PER = 560;
 
 function fireworks() {
   const R = rng(8);
@@ -426,7 +540,7 @@ function fireworks() {
       ${HEAD}
       attribute vec4 aA; attribute vec4 aB;
       uniform vec4 uBurst[${SLOTS}]; uniform vec4 uBurstCol[${SLOTS}];
-      varying vec2 vUv; varying vec3 vWP; varying float vI; varying vec3 vCol;
+      varying vec2 vUv; varying vec3 vWP; varying float vI, vRound; varying vec3 vCol;
       void main(){
         int s = int(aA.w + 0.5);
         vec4 b = uBurst[s]; vec4 bc = uBurstCol[s];
@@ -460,6 +574,13 @@ function fireworks() {
           vI = fade * sparkle * smoothstep(0.0, 0.06, t);
           // colour cools as the stars burn down
           vCol = mix(bc.rgb, vec3(1.0, 0.85, 0.6), exp(-t * 3.0) * 0.6);
+          if (kind < 0.5) {
+            // kiku: gold trails that take their colour toward the tips, and a heart of another colour, burst inside it
+            if (aB.y < 0.24) { p = b.xyz + dir * v0 * e * 0.42 + vec3(0.0, -0.5 * g * t * t, 0.0); vel *= 0.42; vCol = mix(bc.gbr, vec3(1.0, 0.9, 0.75), 0.25); vI *= 1.25; }
+            else { vCol = mix(vec3(1.0, 0.66, 0.3), bc.rgb, smoothstep(0.35, 0.95, t)); tail = 13.0 * smoothstep(0.05, 0.5, t) * exp(-max(t - 0.6, 0.0) * 0.9); }
+            // toward the end they crackle out one by one
+            vI *= mix(1.0, step(0.45, fract(uTime * 11.0 + aB.x * 17.0)), smoothstep(1.7, 2.6, t));
+          }
           // willow stars leave long hanging trails of burning residue
           if (kind > 0.5 && kind < 1.5) tail = min(1.2 + t * 2.2, 9.0);
         }
@@ -468,6 +589,7 @@ function fireworks() {
         // stars keep a visible size at any distance; fast ones streak
         float w = (0.3 + distance(p, cameraPosition) * 0.0032) * wk;
         float len = max(max(w, min(length(vel) * 0.09, 7.0)), tail);
+        vRound = smoothstep(3.5, 1.4, len / w);
         // the quad trails behind the star: its head sits at p
         vec3 wp = p + v * (position.y - 0.4) * len + side * position.x * w;
         vUv = position.xy + 0.5;
@@ -476,12 +598,13 @@ function fireworks() {
       }`,
     fragmentShader: /* glsl */ `
       ${HEAD}
-      varying vec2 vUv; varying vec3 vWP; varying float vI; varying vec3 vCol;
+      varying vec2 vUv; varying vec3 vWP; varying float vI, vRound; varying vec3 vCol;
       void main(){
         vec2 q = vUv * 2.0 - 1.0;
         // bright head, a tail that thins and fades behind it
         float along = smoothstep(-1.0, 0.75, q.y);
         float a = exp(-q.x * q.x * mix(14.0, 5.0, along)) * along * along * smoothstep(1.0, 0.8, q.y);
+        a = mix(a, exp(-dot(q, q) * 4.5) * smoothstep(1.0, 0.7, length(q)), vRound);
         gl_FragColor = vec4(vCol * a * vI * 12.0 * sfTrans(vWP), 1.0);
       }`,
   });
@@ -611,6 +734,105 @@ function birds() {
   return { mesh, update };
 }
 
+// A season's end: every crown by the water lets go as the next season reaches it, gust by gust, and what it sheds is
+// carried across the river in streams and comes to lie on it. Blossom at the end of spring, red leaves before the frost
+const SHED = 16000;
+function shedding() {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  const A = new THREE.InstancedBufferAttribute(new Float32Array(SHED * 4), 4), B = new THREE.InstancedBufferAttribute(new Float32Array(SHED * 4), 4);
+  g.setAttribute('aA', A); g.setAttribute('aB', B);
+  g.instanceCount = 0;
+  const uniforms = { ...U, uGo: { value: -1e4 }, uLeafy: { value: 0 }, uBlow: { value: new THREE.Vector2() } };
+  const mat = new THREE.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      ${HEAD}
+      attribute vec4 aA; attribute vec4 aB; // where it hung and when it lets go; its gust, how high, two dice
+      uniform float uGo, uLeafy; uniform vec2 uBlow;
+      varying vec2 vUv; varying vec3 vWP; varying vec3 vN; varying float vA, vDie;
+      void main(){
+        float age = uTime - uGo - aA.w, life = 17.0;
+        if (age < 0.0 || age > life) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        float ph = aB.x * 40.0, sink = mix(0.55, 0.85, aB.z) * mix(1.0, 1.25, uLeafy);
+        // a gust lifts them off the branch, carries them out over the water and lets them down
+        float down = max(aA.y - 0.03, 0.1) / sink, u = min(age, down), run = u * (0.7 + 0.5 * aB.w) + 0.9 * (1.0 - exp(-u));
+        vec2 side = vec2(-uBlow.y, uBlow.x);
+        vec3 p = aA.xyz + vec3(uBlow.x, 0.0, uBlow.y) * run;
+        p.y -= sink * u - 1.5 * sin(min(u * 0.55, 3.1416)) * (0.4 + aB.x);
+        float loose = smoothstep(0.0, 2.0, u);
+        p.xz += side * (sin(run * 0.34 + ph) * 1.5 + sin(uTime * 1.7 + aB.w * 60.0) * 0.28) * loose;
+        p.y += (sin(run * 0.5 + ph * 1.7) * 0.65 + sin(uTime * 2.1 + aB.z * 80.0) * 0.16) * loose;
+        float ground = 0.03;
+        bool lies = p.y < ground; p.y = max(p.y, ground);
+        float d = distance(p, cameraPosition);
+        float a1 = uTime * (1.6 + aB.w * 2.4) + aB.z * 20.0, a2 = aB.w * 6.28;
+        vec3 n = lies ? vec3(0.0, 1.0, 0.0) : normalize(vec3(sin(a1) * cos(a2), cos(a1), sin(a1) * sin(a2)));
+        vec3 f = normalize(cross(n, vec3(0.31 + aB.z, 0.2, 0.93 - aB.w))), s = cross(f, n);
+        float size = (uLeafy > 0.5 ? 0.1 + 0.04 * aB.z : 0.06 + 0.025 * aB.z) * clamp(d / 13.0, 1.0, 2.6);
+        vWP = p + (s * position.x + f * position.y) * size;
+        vN = n; vUv = position.xy + 0.5; vDie = aB.z;
+        vA = smoothstep(0.0, 0.4, age) * smoothstep(life, life - 3.0, age) * smoothstep(2.4, 5.0, d);
+        gl_Position = projectionMatrix * viewMatrix * vec4(vWP, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      ${HEAD}
+      uniform float uLeafy;
+      varying vec2 vUv; varying vec3 vWP; varying vec3 vN; varying float vA, vDie;
+      void main(){
+        vec2 q = vUv * 2.0 - 1.0;
+        float a; vec3 col;
+        if (uLeafy > 0.5) {
+          a = sfMomiji(q);
+          col = mix(vec3(0.62, 0.05, 0.02), vec3(0.86, 0.34, 0.04), smoothstep(0.45, 0.95, vDie));
+        } else {
+          a = smoothstep(1.0, 0.85, length(q * vec2(1.35, 1.0))) * (1.0 - smoothstep(0.18, 0.0, length(q - vec2(0.0, 0.95))));
+          // cupped, thin and paler to the rim, redder where it was joined
+          col = mix(vec3(0.95, 0.68, 0.75), vec3(0.84, 0.38, 0.5), smoothstep(0.35, -0.95, q.y)) * (0.78 + 0.34 * smoothstep(-0.9, 0.9, q.x + 0.4 * (vDie - 0.5)));
+        }
+        float back = pow(max(dot(normalize(vWP - cameraPosition), uSunDir), 0.0), 6.0);
+        a *= vA;
+        if (a < 0.02) discard;
+        gl_FragColor = vec4(sfAtmos(col * (uAmbUp * 0.95 + uSunCol * (0.06 + 0.17 * abs(dot(normalize(vN), uSunDir)) + 0.22 * back)), vWP), a);
+      }`,
+  });
+  const mesh = fxMesh(g, mat, 'shedding');
+  mesh.visible = false;
+  const R = rng(515);
+  let until = 0;
+  return {
+    mesh,
+    // trees: crowns {x, y, z, r, k}; the change starts at x, z and takes dur seconds to have run through them all
+    go(t, trees, kind, x, z, dur) {
+      const from = trees.filter((c) => c.k === kind && c.z < z + 26 && c.z > z - 78 && Math.abs(c.x - x) < 60); // those the boat is coming to
+      if (!from.length) return;
+      // the nearer the crown the more of it is seen
+      const w = from.map((c) => 1 / (18 + Math.hypot(c.x - x, c.z - z))), sum = w.reduce((a, b) => a + b, 0);
+      uniforms.uBlow.value.set(Math.sign(U.uWind.value.x || 1) * 2.3, 0.95); // across the river, and up it to meet the boat
+      let i = 0;
+      from.forEach((c, k) => {
+        const n = k === from.length - 1 ? SHED - i : Math.min(SHED - i, Math.round((w[k] / sum) * SHED));
+        // when the front is there: the same course as the land's (environment.js, climb)
+        const d = Math.hypot(c.x - x, c.z - z);
+        let u = 0; while (u < 1 && -3 + 112 * (0.42 * u + 0.58 * u * u * u) < d) u += 0.01;
+        const gusts = Array.from({ length: 4 }, (_, q) => ({ at: u * dur - 1.6 + q * 1.15 + R.range(-0.3, 0.3), a: R.next() * 6.283, h: R.range(-0.5, 0.75), ph: R.next() }));
+        for (let q = 0; q < n; q++, i++) {
+          const G = gusts[Math.min(3, Math.floor(R.next() * 4))], a = G.a + (R.next() + R.next() - 1) * 1.5, h = clamp(G.h + R.range(-0.35, 0.35), -0.8, 0.95), r = Math.sqrt(1 - h * h) * c.r * R.range(0.75, 1.05);
+          A.setXYZW(i, c.x + Math.cos(a) * r, Math.max(0.6, c.y + h * c.r * 0.8), c.z + Math.sin(a) * r, Math.max(0, G.at + 1.1 * R.next() ** 1.6));
+          B.setXYZW(i, clamp(G.ph + R.range(-0.03, 0.03), 0, 1), 0, R.next(), R.next());
+        }
+      });
+      g.instanceCount = i;
+      A.needsUpdate = B.needsUpdate = true;
+      uniforms.uGo.value = t; uniforms.uLeafy.value = kind === 'maple' ? 1 : 0;
+      until = t + dur + 22;
+      mesh.visible = true;
+    },
+    update(t) { if (t > until) mesh.visible = false; },
+  };
+}
+
 export function createFX(scene) {
   const fall = fallers();
   const ff = fireflies();
@@ -619,7 +841,9 @@ export function createFX(scene) {
   const fw = fireworks();
   const bd = birds();
   const sh = shaken();
-  for (const o of [fall, ff, wi, sl, fw, bd, sh]) scene.add(o.mesh);
+  const up = rising();
+  const off = shedding();
+  for (const o of [fall, ff, wi, sl, fw, bd, sh, up, off]) scene.add(o.mesh);
   const R = rng(123);
   let nextBurst = 0, slot = 0, lastT = 0, H = rng(77);
   const view = new THREE.Vector3();
@@ -631,7 +855,9 @@ export function createFX(scene) {
   function update(dt, t, ctx) {
     const { env, camera, onBurst, boat, year, turning } = ctx;
     lastT = t;
-    const sw = U.uSeason.value;
+    up.update(t);
+    off.update(t);
+    const sw = env.seasonW; // (while a season is on its way the uniforms hold both of them)
     const cz = camera.position.z;
     // petals thickest along the cherry avenue and by the sacred tree, leaves through the autumn gorge
     const avenue = smoothstep(-160, -260, cz) * smoothstep(-700, -600, cz);
@@ -706,5 +932,5 @@ export function createFX(scene) {
   }
   // the same fires again from here on: the film is shot upright and wide, and its sound recorded, in passes of their own
   const hanabi = (seed, late = 0) => { H = rng(seed); nextBurst = lastT - late + H.range(0.8, 2); };
-  return { update, stats, fw, shake: sh.shake, hanabi };
+  return { update, stats, fw, shake: sh.shake, hanabi, rise: () => up.go(lastT), shed: (...a) => off.go(lastT, ...a) };
 }

@@ -221,6 +221,13 @@ export class Pipeline {
     return true;
   }
 
+  // a dissolve: the picture as it stands gives way to whatever is drawn from the next frame on
+  hold(sec = 1.1) {
+    if (!this.last || !this.post.composite.uniforms.tScene.value) return;
+    this.post.keep(this.canvas.width, this.canvas.height);
+    this.holding = { t: 0, sec, first: true };
+  }
+
   render(scene, camera, opts) {
     const r = this.renderer;
     this.last = [scene, camera, opts];
@@ -231,7 +238,8 @@ export class Pipeline {
     // mirror pass
     if (opts.reflect !== false) {
       const camY = camera.position.y;
-      if (camY > 0.05) this.reflection.render(r, scene, camera, (1 << 0) | (1 << LAYER_FXREFL));
+      const seen = (1 << 0) | (1 << LAYER_FXREFL);
+      if (camY > 0.05) opts.mirror ? opts.mirror.render(this.reflection, r, scene, camera, seen) : this.reflection.render(r, scene, camera, seen);
     }
 
     // opaque world, multisampled
@@ -269,6 +277,13 @@ export class Pipeline {
     const facing = sp.z < 1 && opts.sunDir.dot(camera.getWorldDirection(this._v)) > 0;
     let shaftTex = post.mips[this.post.levels - 1].texture;
     const cu = post.composite.uniforms;
+    const h = this.holding;
+    if (h) {
+      // (its clock starts with the first new picture, which may be long in coming)
+      h.t += h.first ? 0 : Math.min(0.05, opts.dt || 0); h.first = false;
+      cu.uHold.value = Math.max(0, 1 - h.t / h.sec);
+      if (h.t >= h.sec) this.holding = null;
+    }
     if (facing && opts.shaftK > 0.01) {
       shaftTex = post.shafts(this.rtMain.texture, this.rtMain.depthTexture, sunUv, this.W / this.H);
       cu.uShaft.value = opts.shaftK;

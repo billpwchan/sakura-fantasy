@@ -2,7 +2,7 @@
 // Each species: a few variants built once, instanced per 240 m chunk so frustum culling stays coarse but cheap.
 import * as THREE from 'three';
 import { createKnots, rackPlace } from './knots.js';
-import { patch, WIND_GLSL, NOISE, U } from '../core/shared.js';
+import { patch, WIND_GLSL, NOISE, SEASON, U } from '../core/shared.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Builder } from './geo.js';
 import { rng, clamp, smoothstep } from '../lib/math.js';
@@ -737,9 +737,19 @@ export const LEAF_VERT = /* glsl */ `
     #endif
     #ifdef SF_ETERNAL
     {
-      // the sacred tree comes into flower from one twig outward: each card opens about its centre as the front passes
+      // the sacred tree comes into flower as a front passes, uOpen.w from uOpen.xyz: each card opens about its centre
       float sfD = distance((modelMatrix * vec4(aCtr, 1.0)).xyz, uOpen.xyz) + (fract(aAux.y * 23.7) - 0.35) * 3.2 * smoothstep(0.5, 6.0, uOpen.w);
-      transformed = aCtr + (transformed - aCtr) * smoothstep(0.0, 1.0, (uOpen.w - sfD) / (0.35 + 0.12 * uOpen.w));
+      transformed = aCtr + (transformed - aCtr) * smoothstep(0.0, 1.0, (uOpen.w - sfD) / (0.35 + 0.12 * min(uOpen.w, 30.0)));
+    }
+    #endif
+    #if defined(SF_LEAF) && (defined(SF_SWELL) || defined(SF_CTR)) && !defined(SF_ETERNAL)
+    {
+      // where the season is on its way, a card opens (or draws in) about its centre in its own time
+      sfSeason((modelMatrix * vec4(root + im * aCtr, 1.0)).xyz);
+      transformed = aCtr + (transformed - aCtr) * smoothstep(0.0, 1.0, (dot(uSeason, uPresence) * 1.2 - fract(aAux.y * 7.31 + 0.13)) / 0.2);
+      #ifdef SF_DEPTH
+        vSfSeason = uSeason;
+      #endif
     }
     #endif
     #ifdef SF_SWELL
@@ -761,9 +771,10 @@ export const LEAF_VERT = /* glsl */ `
 
 const leafHead = /* glsl */ `
   attribute vec2 aAux; varying vec2 vLeaf; varying float vSeed;
-  #if defined(SF_SWELL) || defined(SF_ETERNAL)
+  #if defined(SF_SWELL) || defined(SF_CTR) || defined(SF_ETERNAL)
     attribute vec3 aCtr;
   #endif
+  uniform vec4 uPresence;
   #ifdef SF_ETERNAL
     uniform vec4 uOpen;
   #endif
@@ -1000,15 +1011,15 @@ function leafMaterial(opts) {
   // shadows sway and thin with the leaves
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: opts.map, alphaTest: 0.5, side: THREE.DoubleSide });
   depth.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, uniforms, { uTime: U.uTime, uWind: U.uWind, uSeason: U.uSeason, uViewPos: U.uViewPos, uJolt: U.uJolt });
+    Object.assign(sh.uniforms, uniforms, { uTime: U.uTime, uWind: U.uWind, uSeason: U.uSeason, uSeasonB: U.uSeasonB, uSnow: U.uSnow, uSnowB: U.uSnowB, uRise: U.uRise, uViewPos: U.uViewPos, uJolt: U.uJolt });
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\n${defs}\nuniform float uTime; uniform vec4 uWind, uJolt; uniform vec3 uViewPos;\n${NOISE}\n${leafHead}`)
+      .replace('#include <common>', `#include <common>\n${defs}#define SF_DEPTH\nuniform float uTime, uSnow, uSnowB; uniform vec4 uWind, uJolt, uSeason, uSeasonB, uRise; uniform vec3 uViewPos; varying vec4 vSfSeason;\n${SEASON}\n${NOISE}\n${leafHead}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${LEAF_VERT}`);
     // in bloom the shadow takes the blossom's outline, not the leaf card's
     const leafAlpha = opts.leafAtlas ? `diffuseColor.a = texture2D(tLeafA, sfAtlasUv(vLeaf.y, vMapUv)).a;\n` : '';
     const bloomAlpha = opts.blossom ? `diffuseColor.a = mix(diffuseColor.a, texture2D(tBlossom, ${opts.atlas || opts.photo ? 'sfAtlasUv(vLeaf.y, vMapUv)' : 'vMapUv'}).a, SF_BLOOMW);\n` : '';
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\n${defs}\nvarying vec2 vLeaf; uniform vec4 uSeason; uniform vec4 uPresence; uniform sampler2D tBlossom;${opts.leafAtlas ? ' uniform sampler2D tLeafA;' : ''}\n${ATLAS_GLSL}`)
+      .replace('#include <common>', `#include <common>\n${defs}\nvarying vec2 vLeaf; varying vec4 vSfSeason;\n#define uSeason vSfSeason\nuniform vec4 uPresence; uniform sampler2D tBlossom;${opts.leafAtlas ? ' uniform sampler2D tLeafA;' : ''}\n${ATLAS_GLSL}`)
       .replace('#include <alphatest_fragment>', `${leafAlpha}${bloomAlpha}if (fract(vLeaf.y * 7.31 + 0.13) > dot(uSeason, uPresence) + 0.001) discard;\n#include <alphatest_fragment>`);
   };
   depth.customProgramCacheKey = () => 'leafdepth-' + opts.key;
@@ -1078,7 +1089,7 @@ function farMaterial(key, colors, presenceWinter, nearFade = false, clumps = fal
   };
   const defs = `#define SF_STIFF 0.08\n`;
   patch(m, {
-    key: 'far-' + key, snow: 0.95, wet: 0.2, wrap: 0.4, uniforms,
+    key: 'far-' + key, snow: clumps === 'mixed' ? 0.5 : 0.4, wet: 0.2, wrap: 0.4, uniforms,
     vertexHead: defs + WIND_GLSL + 'varying float vSeedF;',
     fragHead: 'uniform vec3 uFarSp, uFarSu, uFarAu, uFarAu2, uFarWi; varying float vSeedF;',
     hooks: {
@@ -1108,7 +1119,7 @@ function farMaterial(key, colors, presenceWinter, nearFade = false, clumps = fal
           diffuseColor.rgb *= mix(vec3(1.0), tint, clamp(uSeason.x + uSeason.y, 0.0, 1.0));` : ''}
           ${clumps === 'mixed' ? `
           // out of leaf the crown is a mesh of twigs, and settled snow whitens all of it, the shaded side too
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.98, 1.02) * (0.6 + 0.5 * cl) * (0.8 + 0.4 * fine), uSeason.w * uSnow * 0.95);` : ''}
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.98, 1.02) * (0.6 + 0.5 * cl) * (0.8 + 0.4 * fine), uSeason.w * uSnow * (0.2 + 0.5 * smoothstep(0.35, 0.75, cl)));` : ''}
           float rim = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
           if (cl < rim * 1.25 - 0.55${clumps === 'mixed' ? ' + 0.16 * uSeason.w' : ''}) discard;` : ''}
         }`,

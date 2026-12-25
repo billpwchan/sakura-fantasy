@@ -2,6 +2,7 @@
 // ferns in the shade; a few stumps and fallen trunks. From Sketchfab (CC BY 4.0, credited in the About sheet):
 // a pair of komainu at the river gates and the jizo by the wayside shrine.
 // Placement is deterministic and instanced per mesh, so a few thousand props cost a few dozen draws.
+import { footholds } from './waterfall.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -281,6 +282,9 @@ export function createProps(props, tex) {
       }
     }
   }
+
+  // the waterfall's cliff carries its own
+  for (const f of footholds(R)) add('fern_02', Math.floor(R.next() * props.fern_02.length), f.x, f.y, f.z, f.s, R.next() * 6.283, 0, -SITES.waterfall.side * f.tip);
 
   // the komainu face across the river and a little upstream, toward the boat coming up to the gates;
   // the jizo face the water. FACE turns each scan's own front onto +z

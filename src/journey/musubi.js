@@ -1,26 +1,38 @@
-// The end of the year's voyage. Before dawn, in the snow, the boat comes to rest off the island where the sacred
-// tree stands bare. A poem slip is drawn; the visitor ties it to the cord under the tree; and from that knot the tree
-// comes into flower, twig by twig, while the first sun of spring comes up. Left alone, the slip ties itself.
+// The end of the year's voyage, in one shot. Before dawn, in the snow, the boat comes to rest off the island where the
+// sacred tree stands bare; in the water under it the tree is in full flower. A poem slip is drawn and the eye goes ashore
+// with it; the visitor ties it to the cord under the tree. Then back out over the water, until the tree and its image
+// stand one above the other: and the blossom comes up out of the river and returns to the branch, while the eye goes
+// round to where the first sun of spring comes up behind it. Left alone, the slip ties itself.
 import * as THREE from 'three';
-import { U } from '../core/shared.js';
 import { clamp, lerp, smoothstep } from '../lib/math.js';
 import { ISLAND } from '../world/layout.js';
+import { WAY } from '../world/knots.js';
 import { MIKUJI, drawSlip } from './mikuji.js';
+import { RETURN } from './haiku.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const NIGHT = 5.12, RISEN = 6.32; // the hour the boat arrives, and the hour the sun stands on the ridge
-// seconds from the moment the slip is tied
-const T = { near: 0, knot: 2.6, tied: 6.2, bud: 6.6, wide: 13.2, full: 31, sail: 30, away: 54 };
-const WAIT = 45; // how long the slip waits for a hand
+const NIGHT = 5.2, DAWN = 6.12, RISEN = 7.26; // the hour the boat arrives, the hour the tree is in flower, and the hour the sun clears the ridge
+// seconds from the moment the slip is at the cord: tied; back over the water; the blossom lets go of the water; the tree
+// in flower; the camera round in the light; words; the boat goes on; the voyage has its own camera again
+const T = { knot: 1.6, tied: 5.0, back: 5.6, out: 16.2, lift: 16.6, bloom: 18.2, full: 33, burst: 37, round: 46, words: 41, sail: 45, away: 63 };
+const WAIT = 30; // how long the slip waits for a hand
+const ASHORE = 8.5; // seconds from the water to the cord
+const DEEP = 400; // the front of the bloom is a sphere from far below: all but level
+const ROUND = 2.45; // where round the island the sun stands behind the tree (rad, from the way the boat came)
+
+const smoother = (u) => { u = clamp(u, 0, 1); return u * u * u * (u * (u * 6 - 15) + 10); };
+const V = () => new THREE.Vector3();
 
 export class Musubi {
   constructor(app) {
-    Object.assign(this, app); // journey, director, env, ctl, tree, boat, sound, ui, fx
+    Object.assign(this, app); // journey, director, env, ctl, tree, boat, sound, ui, fx, mirror, reel
     this.open = this.tree.userData.open;
     this.knots = this.tree.userData.knots;
     this.state = 0; // 0 on the way, 1 arriving, 2 the slip is drawn, 3 tied, 4 spring
     this.before = 0;
     this.guide = { yaw: 0, pitch: 0, dist: 13, y: 3, fov: 50 };
+    this.a0 = Math.atan2(WAY.x, WAY.z);
+    this.r0 = Math.hypot(WAY.x, WAY.z);
+    this._p = V(); this._l = V();
     this.reset();
   }
 
@@ -28,8 +40,12 @@ export class Musubi {
   count(n) { this.before = n; this.knots.show(this.ctl.year ? n : 0); }
 
   reset() {
+    if (this.sound.score) this.sound.score.still = false;
     this.state = 0;
     this.t = 0;
+    this.clock = 0;
+    this.ashore = 0;
+    this.env.gate = 1; this.env.gold = 0; this.mirror.calm = 0;
     this.journey.berth = this.ctl.year ? this.journey.landS : Infinity;
     this.open.set(0, 0, 0, this.ctl.year ? 0 : 1e4);
     this.knots.tied.value = 0;
@@ -37,73 +53,66 @@ export class Musubi {
     this.knots.show(this.ctl.year ? this.before : 0);
     this.ui.slip?.(null);
     this.ui.rite?.(false);
-    if (this.director.mode === 'shot') { this.director.setMode('follow'); this.director.first = true; }
+    if (this.director.mode === 'shot' && !this.director.scripted?.reel) { this.director.setMode('follow'); this.director.first = true; }
     this.afterPhoto('follow');
   }
 
   // somebody taking a photograph keeps the camera; what goes on meanwhile is where they come back to
   afterPhoto(mode) { if (this.director.mode === 'photo') this.ui.prevMode = mode; }
-  shoot(o) { this.director.play(o); this.afterPhoto('shot'); }
 
-  // the lake from the water, at night: the boat broadside, the bare tree over it
-  wide(ease) {
+  // where the camera has come to round the island, t seconds after the knot
+  angle(t, up = false) { return this.a0 + (ROUND + (up ? 0.12 : 0) - this.a0) * lerp(smoothstep(T.lift, T.round + 6, t), smoother((t - T.lift) / (T.round - T.lift + 6)), 0.5); }
+
+  // the one shot
+  frame(s, pos, look, up = false) {
+    const { at, face, along } = this.knots, t = this.state >= 3 ? this.t : 0;
+    const d = Math.sin(this.clock * 0.09);
+    // from the water: tree and image one above the other
+    const a = this.angle(t, up) + d * 0.006 * (1 - smoothstep(T.lift, T.lift + 4, t)), w = smoothstep(T.lift + 6, T.round + 6, t), r = this.r0 * (up ? 1.16 : 1);
+    pos.set(ISLAND.x + Math.sin(a) * r, 1.55 + w * 0.9, ISLAND.z + Math.cos(a) * r);
+    look.set(ISLAND.x, (up ? 2.6 : 1.7) + w * (up ? 4.5 : 4.6), ISLAND.z);
+    let fov = lerp(up ? 54 : 35, up ? 56 : 40, w);
+    // in the end the sun has its own place in the picture, and the bright water under it
+    look.x += Math.cos(a) * w * (up ? 0 : 7); look.z -= Math.sin(a) * w * (up ? 0 : 7);
+    // ashore: up to the cord, and nearer still to tie
+    const g = this.state === 1 ? 0 : this.state === 2 || t < T.back ? smoother(this.ashore) : 1 - smoother((t - T.back) / (T.out - T.back));
+    if (g > 0) {
+      const near = this.state === 3 ? smoothstep(-0.5, 2.2, t) : 0, k = 1 - g;
+      const dn = lerp(up ? 1.7 : 1.5, 0.74, near), h = 0.03 + 0.03 * d;
+      const p = this._p.copy(at).addScaledVector(face, dn).addScaledVector(along, up ? 0 : 0.1 * (1 - near));
+      const l = this._l.copy(at).addScaledVector(along, up ? 0 : lerp(-0.34, 0.02, near));
+      p.y += h; l.y += up ? lerp(-0.34, 0.03, near) : 0.05;
+      const y = lerp(p.y, pos.y, smoothstep(0.02, 0.5, k));
+      pos.lerpVectors(p, pos, k); pos.y = y;
+      look.lerpVectors(l, look, smoothstep(0, 0.55, k));
+      fov = lerp(up ? 48 : 36, fov, smoothstep(0, 0.7, k));
+    }
+    s.fov = fov;
+  }
+
+  // the shot begins with the boat still coming in
+  shoot() {
     this.ui.rite(true);
-    this.shoot({
-      ease, fov: 38,
-      frame: (s, pos, look) => {
-        const d = Math.sin(s.t * 0.05);
-        pos.set(ISLAND.x - 15 + d * 1.2, 2.1, ISLAND.z + 77);
-        look.set(ISLAND.x + 8, 6.3, ISLAND.z); // the slip hangs on the right
-      },
-      tall: (s, pos, look) => { pos.z += 34; pos.x += 6; look.x -= 9.5; look.y += 2; },
-    });
+    this.director.play({ ease: 0, fov: 41, frame: (s, pos, look) => this.frame(s, pos, look), tall: (s, pos, look) => this.frame(s, pos, look, true) });
+    this.afterPhoto('shot');
   }
 
-  // and from the far side, into the light: the sun comes up behind the tree as it flowers, and when the camera has come
-  // round far enough to have the bright water beside the island, the boat crosses it
-  sunrise() {
-    const at = (s, from, to, r) => { const u = smoothstep(0, T.away - T.wide + 4, s.t), a = lerp(from, to, u * 0.6 + 0.4 * (s.t / (T.away - T.wide))); return [Math.sin(a) * r, -Math.cos(a) * r, clamp(u, 0, 1)]; };
-    this.shoot({
-      ease: 0, fov: 42, fovTall: 58,
-      frame: (s, pos, look) => {
-        const [x, z, u] = at(s, 0.6, 0.06, 71);
-        pos.set(ISLAND.x + x, 1.7 + u * 0.9, ISLAND.z + z);
-        look.set(ISLAND.x - 3 - u * 17, 9.2, ISLAND.z + 4 + u * 3);
-      },
-      tall: (s, pos, look) => {
-        const [x, z, u] = at(s, 0.66, 0.5, 76);
-        pos.set(ISLAND.x + x, 1.9 + u * 0.9, ISLAND.z + z);
-        look.set(ISLAND.x - 1, 11.5, ISLAND.z);
-      },
-    });
-  }
-
-  // under the tree: the cord, bare twigs beyond it, and past them the lake with the boat waiting
-  near() {
-    const { at, face, along } = this.knots;
-    this.shoot({
-      ease: 0, fov: 34, fovTall: 46,
-      frame: (s, pos, look) => {
-        const u = smoothstep(0, T.wide, s.t), d = 0.84 - 0.12 * u;
-        pos.copy(at).addScaledVector(face, d).addScaledVector(along, 0.1 - 0.1 * u);
-        pos.y += 0.03 - 0.05 * u;
-        look.copy(at).addScaledVector(along, 0.02);
-        look.y += 0.02 + 0.075 * u;
-      },
-      tall: (s, pos, look) => { pos.addScaledVector(along, -0.1); look.y += 0.04; },
-    });
+  arrive() {
+    if (this.state) return;
+    this.state = 1; this.t = 0;
+    this.mirror.all(true); this.mirror.calm = 1;
+    this.sound.event('ashore');
+    this.shoot();
   }
 
   tie(byHand) {
     if (this.state !== 2) return;
     this.state = 3;
-    this.t = 0;
+    this.t = -(1 - this.ashore) * ASHORE; // it is tied once the eye is there
     this.byHand = byHand;
     this.knots.hero.visible = true;
-    this.open.set(this.knots.at.x, this.knots.at.y, this.knots.at.z, 0);
     this.ui.slip(null);
     if (byHand) this.onTie?.(this.poem);
-    this.ui.cut(() => this.near());
   }
 
   // returns true while it holds the hour and the season itself
@@ -111,54 +120,69 @@ export class Musubi {
     const { journey: j, env, ctl } = this;
     if (!ctl.year) return false;
     if (this.state === 0) {
-      if (j.s > j.landS - 62 && j.s < j.landS + 5) { this.state = 1; this.t = 0; this.wide(11); }
+      if (j.s > j.landS - 44 && j.s < j.landS + 5) { this.hold?.(); this.arrive(); }
       return false;
     }
     const was = this.t;
     this.t += dt;
+    this.clock += dt;
     const t = this.t, at = (s) => was < s && t >= s;
     if (this.state === 1) {
+      if (ctl.autoTime) env.setHours(NIGHT);
       if (j.s > j.landS - 0.4 || j.speed < 0.05) {
         this.state = 2; this.t = 0; j.target = 0;
         const n = (this.poem = drawSlip());
         this.sound.event('slip');
         this.ui.slip(MIKUJI[n], n, () => this.tie(true));
       }
-      return false;
+      return true;
     }
     if (this.state === 2) {
       if (ctl.autoTime) env.setHours(NIGHT);
-      if (this.director.mode === 'photo') this.t = was;
-      else if (t > WAIT) this.tie(false);
+      if (this.director.mode === 'photo') { this.t = was; return true; }
+      if (t > 1.6) this.ashore = Math.min(1, this.ashore + dt / ASHORE);
+      if (t > WAIT) this.tie(false);
       return true;
     }
     if (this.state === 3) {
-      // the season and the sun follow the flower
-      const k = smoothstep(T.wide - 1, T.full, t);
-      if (!ctl.seasonHeld || ctl.season !== 0) env.setSeasonMix([k, 0, 0, 1 - k]);
-      if (ctl.autoTime) env.setHours(t < T.wide ? lerp(NIGHT, 5.5, smoothstep(T.bud, T.wide, t)) : lerp(5.5, RISEN, clamp((t - T.wide) / (T.away - T.wide), 0, 1)));
+      if (t < 0) { this.ashore = Math.min(1, this.ashore + dt / ASHORE); return true; }
+      if (ctl.autoTime) env.setHours(t < T.back ? NIGHT : t < T.full ? lerp(NIGHT, DAWN, smoothstep(T.back, T.full, t) * 0.5 + 0.5 * clamp((t - T.back) / (T.full - T.back), 0, 1)) : lerp(DAWN, RISEN, smoothstep(T.full, T.burst + 1.5, t)));
+      env.gold = 0.8 * smoothstep(T.full, T.full + 2, t);
+      env.gate = lerp(0.16, 1, smoothstep(T.burst - 1.5, T.burst + 2.5, t)); // before the sun is over the ridge there is only the sky
       if (ctl.autoWeather) env.setWeather('clear');
       this.knots.tied.value = smoothstep(T.knot, T.tied, t);
-      const a = clamp((t - T.bud) / (T.wide - T.bud), 0, 1), b = clamp((t - T.wide) / (T.full - T.wide), 0, 1);
-      this.open.w = 2.6 * a * a + 34 * b ** 1.5;
       if (at(T.knot)) this.sound.event('paper');
-      if (at(T.bud)) this.sound.event('bloom');
-      if (at(T.wide - 0.35)) this.ui.cut(() => this.sunrise());
-      if (at(T.full + 2)) this.ui.spring(this.byHand && this.before ? this.before + 1 : 0);
+      if (at(T.lift)) { this.fx.rise(); this.sound.event('bloom', { until: T.burst - T.lift - 1.6 }); }
+      if (at(T.burst)) this.sound.event('sun');
+      if (at(T.bloom)) {
+        const a = this.angle(t);
+        env.riseTo(0, ISLAND.x + Math.sin(a) * 40, ISLAND.z + Math.cos(a) * 40, T.full - T.bloom);
+      }
+      if (at(T.bloom + 3)) this.ui.aside?.(RETURN, 12.5);
+      if (t > T.bloom) this.mirror.lag *= Math.exp(-dt * 0.28); // the river's hour and the land's come to be one
+      // the flowers climb out of the water: the lowest curtains first, the crown last
+      const u = clamp((t - T.bloom) / (T.full - T.bloom), 0, 1);
+      if (t > T.bloom) this.open.set(ISLAND.x, -DEEP, ISLAND.z, DEEP + 34 * (0.75 * u + 0.25 * u * u));
+      if (at(T.full + 1)) this.mirror.all(false);
+      if (at(T.words)) this.ui.spring(this.byHand && this.before ? this.before + 1 : 0);
       if (at(T.sail)) { j.berth = Infinity; j.target = j.cruise = 4.6; }
       if (at(T.away)) {
         this.state = 4;
         this.ui.rite(false);
-        this.open.w = 1e4;
+        this.open.set(0, 0, 0, 1e4);
         ctl.season = 0; ctl.seasonHeld = false;
-        env.setSeason(0);
+        env.setSeason(0); env.gate = 1;
+        this.mirror.season(1);
         this.s0 = j.s;
         this.afterPhoto('follow');
-        if (this.director.mode === 'shot') this.ui.cut(() => { this.director.setMode('follow'); this.director.guided = 1; this.director.first = true; });
+        if (this.director.mode === 'shot') { this.hold?.(); this.director.setMode('follow'); this.director.guided = 1; this.director.first = true; }
       }
       return true;
     }
-    if (ctl.autoTime) env.setHours(lerp(RISEN, 8.6, clamp((j.s - this.s0) / (j.total - this.s0), 0, 1)));
+    const u = clamp((j.s - this.s0) / (j.total - this.s0), 0, 1);
+    env.gold = 0.8 * (1 - smoothstep(0, 0.4, u));
+    this.mirror.calm = 1 - smoothstep(0, 0.25, u);
+    if (ctl.autoTime) env.setHours(lerp(RISEN, 9.2, u));
     if (ctl.autoWeather) env.setWeather('clear');
     return true;
   }

@@ -163,6 +163,7 @@ function grassMaterial(kind, florets) {
           // thin out with distance: far clumps shrink away instead of popping
           float keep = smoothstep(uFar, uFar * 0.55, dist) * step(iB.y, smoothstep(uFar * 1.05, uFar * 0.25, dist) + 0.15);
           float season = 1.0;
+          sfSeason(iA.xyz);
           ${kind === 'meadow' ? 'season = 1.0 - uSeason.w * 0.45;' : ''}
           ${kind === 'flower' ? 'season = max(uSeason.x, uSeason.z) * 1.0 + uSeason.y * 0.6;' : ''}
           ${kind === 'susuki' ? 'season = 0.75 + uSeason.z * 0.25 - uSeason.w * 0.25;' : ''}
@@ -296,7 +297,8 @@ function cardMaterial(kind, atlas, atlasN) {
           // thin out with distance: far clumps shrink away instead of popping
           float keep = smoothstep(uFar, uFar * 0.55, dist) * step(iB.y, smoothstep(uFar * 1.05, uFar * 0.25, dist) + 0.15);
           float season = 1.0;
-          ${kind === 'meadow' ? 'season = 1.0 - uSeason.w * 0.62;' : kind === 'flower' ? 'season = 1.0 - uSeason.w;' : 'season = 1.0 - uSeason.x * 0.3;'}
+          sfSeason(iA.xyz);
+          ${kind === 'meadow' ? 'season = (1.0 - uSeason.w * 0.62) * mix(1.0, step(fract(iB.y * 11.9), 0.5), smoothstep(0.35, 0.65, uSeason.w));' : kind === 'flower' ? 'season = 1.0 - uSeason.w;' : 'season = (1.0 - uSeason.x * 0.3 - uSeason.w * (0.3 + 0.35 * fract(iB.y * 5.3))) * mix(1.0, step(fract(iB.y * 11.9), 0.42), smoothstep(0.35, 0.65, uSeason.w));'}
           int cell = sfCell(iB.y, aCard.z);
           vec4 rect = uCellRect[cell];
           vec2 sz = uCellSize[cell] * iB.x;
@@ -336,7 +338,8 @@ function cardMaterial(kind, atlas, atlasN) {
                float green = smoothstep(-0.01, 0.05, tx.g - tx.r);
                col *= mix(vec3(1.0, 1.04, 0.9), vec3(0.9, 1.0, 0.88), su) * (0.88 + 0.2 * r);
                col = mix(col, lum * vec3(1.42, 1.12, 0.62), au * (0.5 + 0.35 * r) * green);
-               col = mix(col, lum * vec3(1.45, 1.3, 1.02), wi * 0.9 * green);`}
+               col = mix(col, lum * vec3(1.45, 1.3, 1.02), wi * 0.9 * green);
+               col = mix(col, (0.12 + 0.75 * lum) * vec3(0.98, 0.95, 0.9), wi * (0.45 + 0.35 * vH));`}
           // a passing gust lays the blades over and shows their paler side: the sheen that rolls across a field
           col *= 1.0 + vGust * smoothstep(0.2, 1.0, vH) * 0.45;
           diffuseColor.rgb = col;
