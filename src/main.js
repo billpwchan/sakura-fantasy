@@ -37,7 +37,7 @@ import { createShades } from './world/shades.js';
 import { createAngler } from './world/angler.js';
 import { Wallpaper } from './journey/wallpaper.js';
 
-const params = new URLSearchParams(location.search);
+const params = new URLSearchParams(window.SCENE ?? location.search); // the packaged wallpaper has no address of its own
 const dbg = params.get('dbg') || '';
 // any scene set in the URL goes straight in, without the loader and the opening; a campaign tag (ref, utm_*) is not a
 // scene, and a visitor arriving through one should get the opening and its sound like anyone else
@@ -315,7 +315,7 @@ async function boot() {
     else reel.begin(YEAR_START);
   }
   else if (ctl.autoTime) env.setHours(journey.hourAt(), true);
-  const wall = params.has('wallpaper') ? new Wallpaper(params, { journey, env, director, pipe, ctl }) : null;
+  const wall = params.has('wallpaper') ? new Wallpaper(params, { journey, env, director, pipe, ctl, sound }) : null;
   if (wall) document.body.classList.add('wallpaper');
   env.update(0, true);
 
@@ -505,8 +505,8 @@ async function boot() {
   let last = performance.now();
   const clock = { t: 0 };
   function frame(now) {
-    // a wallpaper takes every second frame of a 60 Hz screen
-    if (wall && now - last < 30) { requestAnimationFrame(frame); return; }
+    // a wallpaper takes every second frame of a 60 Hz screen, unless it was asked for more
+    if (wall && now - last < wall.gap) { requestAnimationFrame(frame); return; }
     // a frame's timestamp is when it began, which can be before the clock read at the end of a long boot: never
     // let time run backwards (eased values would overshoot their bounds)
     const dtMs = Math.max(0, Math.min(100, now - last));

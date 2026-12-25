@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sakura Fantasy</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07090b; overflow: hidden; }
+  canvas#c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  /* the river at dusk stands in while the valley is built */
+  #load { position: fixed; inset: 0; background: #0b0a0d url(./still-wide.webp) center / cover; z-index: 5; }
+</style>
+</head>
+<body class="wallpaper">
+<canvas id="c"></canvas>
+<div id="load"><div class="boot"></div></div>
+<script>
+// Wallpaper Engine and Lively each hand over their options in their own way, some before the valley stands. Both end
+// up in the same few words, which go to the scene at once or as soon as it is there.
+(function () {
+  window.SCENE = '?wallpaper';
+  var SEASONS = ['auto', 'spring', 'summer', 'autumn', 'winter'], WEATHER = ['auto', 'clear', 'mist', 'rain', 'storm', 'snow'];
+  var now = {}, tell = null, clock = true, hour = 17.5, due = 0;
+  function put(o) {
+    for (var k in o) now[k] = o[k];
+    clearTimeout(due); // a slider being dragged is one change
+    due = setTimeout(function () { if (tell) { tell(now); now = {}; } }, 250);
+  }
+  window.wallpaperReady = function (set) { tell = set; put({}); };
+  function option(name, v) {
+    if (name === 'season') { var s = typeof v === 'number' ? v : SEASONS.indexOf(v); put({ season: s > 0 ? s - 1 : null }); }
+    else if (name === 'weather') { var w = typeof v === 'number' ? WEATHER[v] : v; put({ weather: w === 'auto' ? null : w }); }
+    else if (name === 'south') put({ south: !!v });
+    else if (name === 'clock') { clock = !!v; put({ hour: clock ? null : hour }); }
+    else if (name === 'hour') { hour = +v; if (!clock) put({ hour: hour }); }
+    else if (name === 'sound') put({ sound: +v / 100 });
+    else if (name === 'smooth') put({ smooth: !!v });
+    else if (name === 'sharp') put({ sharp: !!v });
+  }
+  window.wallpaperPropertyListener = { applyUserProperties: function (p) { for (var k in p) option(k, p[k].value); } };
+  window.livelyPropertyListener = option;
+})();
+</script>
+<script type="module" src="./entry.js"></script>
+</body>
+</html>

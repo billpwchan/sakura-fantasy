@@ -99,8 +99,9 @@ morning, the gates towards dusk, lanterns on the lake at night, snow from Decemb
 minute and a half and draws 30 frames a second.
 
 - **Windows:** in [Lively Wallpaper](https://github.com/rocksdanister/lively) (free, open source), add a wallpaper and give it the address.
+- **Without a network:** `npm install && node wallpaper/build.mjs` packs the valley into one zip. Drop it onto Lively, or unpack it and choose its `index.html` in Wallpaper Engine's editor. Season, hour, weather, sound, 60 frames a second and full 4K are options in both.
 - **Mac:** in [Plash](https://sindresorhus.com/plash) (free), add the address as a website.
-- `&south` turns the seasons round for the southern hemisphere. `&s=0` to `3` holds a season, `&h=17.5` an hour, `&w=snow` the weather.
+- With the address, `&south` turns the seasons round for the southern hemisphere. `&s=0` to `3` holds a season, `&h=17.5` an hour, `&w=snow` the weather.
 
 ### Things to find
 

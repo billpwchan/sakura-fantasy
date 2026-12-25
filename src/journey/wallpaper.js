@@ -1,7 +1,8 @@
 // The valley as a live wallpaper (?wallpaper): no interface and no sound. The hour is the one on the wall, the season
 // is the one outside, and the boat is on the stretch of river that belongs to that hour: misty shallows at dawn, the
 // avenue in the morning, the gates towards dusk, the lake of lanterns at night. One long shot after another, thirty
-// frames a second. ?wallpaper&south turns the seasons round; &s= &h= &w= hold a season, an hour or the weather.
+// frames a second. ?wallpaper&south turns the seasons round; &s= &h= &w= hold a season, an hour or the weather. Packed
+// for Wallpaper Engine and Lively (wallpaper/build.mjs) it has the same choices as options, and sound if asked for.
 import { smoothstep } from '../lib/math.js';
 
 const SHOT = 90, DIP = 1.8; // seconds
@@ -15,9 +16,11 @@ const LAKE = [[-1.3, -1.62, 0.13, 23], [-1.95, -1.7, 0.24, 34], [0.3, 0.1, 0.16,
 const PIXELS = 3.4e6; // sharp enough on a Retina screen, and at thirty frames the fans stay quiet
 
 export class Wallpaper {
-  constructor(params, { journey, env, director, pipe, ctl }) {
-    Object.assign(this, { params, journey, env, director, pipe, ctl });
+  constructor(params, { journey, env, director, pipe, ctl, sound }) {
+    Object.assign(this, { params, journey, env, director, pipe, ctl, sound });
     this.t = 0;
+    this.gap = 30; // ms between frames
+    this.pixels = PIXELS;
     journey.cruise = journey.target = SPEED;
     ctl.autoTime = false;
     if (!params.has('s')) { ctl.season = this.season(); env.setSeason(ctl.season); }
@@ -27,6 +30,38 @@ export class Wallpaper {
     this.fit();
     addEventListener('resize', () => this.fit());
     this.place();
+    // whoever holds the options hands them over now, and again whenever one is moved
+    window.wallpaperReady?.((o) => this.set(o));
+  }
+
+  // { season: 0-3, hour: 0-24, weather, south } with null for "as it is outside"; { sound: 0-1, smooth, sharp }
+  set(o) {
+    const P = this.params, hold = (k, v) => { if (v == null || v === false) P.delete(k); else P.set(k, v === true ? '' : v); };
+    if ('season' in o) hold('s', o.season);
+    if ('hour' in o) hold('h', o.hour);
+    if ('weather' in o) hold('w', o.weather);
+    if ('south' in o) hold('south', o.south);
+    if ('smooth' in o) this.gap = o.smooth ? 0 : 30;
+    if ('sharp' in o) { this.pixels = o.sharp ? 9e6 : PIXELS; this.fit(); }
+    if ('sound' in o) this.volume(o.sound);
+    if (!['season', 'hour', 'weather', 'south'].some((k) => k in o)) return;
+    this.ctl.season = P.has('s') ? +P.get('s') : this.season();
+    this.env.setSeason(this.ctl.season);
+    this.ctl.autoWeather = !P.has('w');
+    if (P.has('w')) this.env.setWeather(P.get('w'));
+    this.env.setHours(this.hours(), true);
+    this.t = 0;
+    this.place();
+  }
+
+  volume(v) {
+    const S = this.sound;
+    if (v > 0 && !S.on) S.start();
+    else if (!v && S.on) S.setOn(false);
+    this.ctl.sound = v > 0;
+    if (!S.output) return;
+    this.full ??= S.output.gain.value;
+    S.output.gain.setTargetAtTime(this.full * v * v, S.ctx.currentTime, 0.2);
   }
 
   hours() {
@@ -40,7 +75,7 @@ export class Wallpaper {
     return (Math.floor(((m + 10) % 12) / 3) + (this.params.has('south') ? 2 : 0)) % 4;
   }
 
-  fit() { this.pipe.setScale(Math.min(1, Math.sqrt(PIXELS / (innerWidth * innerHeight * this.pipe.dpr ** 2)))); }
+  fit() { this.pipe.setScale(Math.min(1, Math.sqrt(this.pixels / (innerWidth * innerHeight * this.pipe.dpr ** 2)))); }
 
   // the stretch of river whose hour this is, somewhere along it so that a morning is not one view repeated
   place() {
