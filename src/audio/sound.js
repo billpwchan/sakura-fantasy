@@ -326,6 +326,21 @@ export class Sound {
     n.start(when); n.stop(when + 7);
   }
 
+  // a paper slip being folded and drawn tight
+  rustle(when, k) {
+    const ctx = this.ctx;
+    for (let i = 0; i < 7; i++) {
+      const t = when + i * R(0.05, 0.11), n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+      n.buffer = this.white;
+      bp.type = 'bandpass'; bp.Q.value = 1.1; bp.frequency.value = R(2600, 6200);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.05 * k * R(0.4, 1), t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0004, t + R(0.05, 0.13));
+      n.connect(bp).connect(g).connect(this.sfx);
+      n.start(t, Math.random() * 3); n.stop(t + 0.2);
+    }
+  }
+
   creak(when) {
     // the ro working against its pin
     const ctx = this.ctx;
@@ -482,5 +497,33 @@ export class Sound {
     if (kind === 'bell') this.bell(now + 0.05, data.dist, data.which || 0);
     if (kind === 'boom') this.boom(now + data.delay, data.dist);
     if (kind === 'thunder') this.thunder(now + data.delay, data.dist);
+    if (kind === 'drop') {
+      // a drop: a bubble's rising note, and a smaller one after it
+      const k = clamp(9 / (6 + data.dist), 0.08, 0.7);
+      for (const [dt, f, g] of [[0.02, 620, 1], [0.13, 910, 0.45]]) {
+        const o = this.ctx.createOscillator(), a = this.ctx.createGain(), p = this.ctx.createStereoPanner(), t = now + dt, q = f * R(0.85, 1.2);
+        o.frequency.setValueAtTime(q, t); o.frequency.exponentialRampToValueAtTime(q * 2.1, t + 0.09);
+        a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(0.16 * g * k, t + 0.006); a.gain.exponentialRampToValueAtTime(0.0004, t + 0.16);
+        p.pan.value = data.pan;
+        o.connect(a).connect(p).connect(this.sfx);
+        o.start(t); o.stop(t + 0.2);
+      }
+    }
+    if (kind === 'shake') this.rustle(now + 0.02, clamp(9 / (5 + data.dist), 0.1, 1) * (data.snow ? 0.5 : 1));
+    if (kind === 'slip') { this.oneShot('suzu', now + 0.1, { gain: 0.5, pan: 0.25 }); this.rustle(now + 0.5, 0.5); }
+    if (kind === 'paper') { this.rustle(now + 0.1, 0.9); this.rustle(now + 1.5, 0.7); this.rustle(now + 2.7, 0.5); }
+    if (kind === 'bloom') {
+      // the bowl bell, and then the koto plays Sakura Sakura once through its opening
+      this.oneShot('keisu', now + 0.05, { gain: 0.4, lp: 7000 });
+      const sc = this.score;
+      if (sc.ready) {
+        sc.mode = 'hira';
+        const t0 = now + 2.4, len = sc.sakura(t0);
+        sc.visit.sakura = true;
+        sc.floorUntil = t0 + len;
+        sc.next.koto = t0 + len + 4;
+        sc.next.shaku = t0 + len + 2;
+      }
+    }
   }
 }

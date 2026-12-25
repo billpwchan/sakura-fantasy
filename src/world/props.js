@@ -198,7 +198,7 @@ export function createProps(props, tex) {
     q.setFromEuler(e);
     m4.compose(ps.set(x, y, z), q, sc.setScalar(s));
     // binned by 160 m of valley so whole stretches drop out of the frame when far away
-    const k = id + ':' + part + ':' + Math.floor((Z_START - z) / 160);
+    const k = id + ':' + part + ':' + Math.floor((Z_START - z) / 240);
     if (!bins.has(k)) bins.set(k, []);
     bins.get(k).push(m4.clone());
   };
@@ -308,7 +308,7 @@ export function createProps(props, tex) {
     return mats[k];
   };
   let instances = 0, tris = 0;
-  const lods = [];
+  const lods = [], reflSkip = [];
   const binsOf = new Map(); // `${id}:${part}` -> bins of that part along the valley
   for (const [k, list] of bins) {
     const [id, part] = k.split(':');
@@ -325,6 +325,7 @@ export function createProps(props, tex) {
     // small plants stay out of the mirror and fade from the frame beyond a couple of hundred metres
     if (plant) im.layers.set(LAYER_NOREFL);
     lods.push({ im, far: plant ? 230 : id.startsWith('rock') ? 700 : WHOLE.has(id) ? 220 : 300 });
+    if (!plant) reflSkip.push([im, 240]);
     const pk = id + ':' + part;
     if (!binsOf.has(pk)) binsOf.set(pk, []);
     binsOf.get(pk).push({ im, list, pos: list.map((mm) => new THREE.Vector3().setFromMatrixPosition(mm)) });
@@ -409,6 +410,7 @@ export function createProps(props, tex) {
       refresh(last);
     }
   };
+  group.userData.reflSkip = reflSkip;
   group.userData.stats = { draws: bins.size, instances, tris: Math.round(tris), by: Object.fromEntries([...bins].map(([k, l]) => [k, l.length])) };
   return group;
 }

@@ -26,13 +26,20 @@ import { UI } from './ui/ui.js';
 import { Sound } from './audio/sound.js';
 import { sorry } from './core/sorry.js';
 import { Joya, lastStroke } from './journey/joya.js';
+import { Year, YEAR_START } from './journey/year.js';
+import { Musubi } from './journey/musubi.js';
+import { Touch } from './journey/touch.js';
+import { createToro } from './world/toro.js';
+import { createShades } from './world/shades.js';
+import { createAngler } from './world/angler.js';
 import { Wallpaper } from './journey/wallpaper.js';
 
 const params = new URLSearchParams(location.search);
 const dbg = params.get('dbg') || '';
 // any scene set in the URL goes straight in, without the loader and the opening; a campaign tag (ref, utm_*) is not a
 // scene, and a visitor arriving through one should get the opening and its sound like anyone else
-const direct = !params.has('intro') && [...params.keys()].some((k) => k !== 'ref' && k !== 'joya' && !k.startsWith('utm_'));
+const named = [...params.keys()].some((k) => !['ref', 'intro', 'joya', 'year', 'live', 'film'].includes(k) && !k.startsWith('utm_'));
+const direct = named && !params.has('intro');
 // the last night of the year opens on the temple bell, unless the address asks for another scene
 const joya = !direct && (params.has('joya') || lastStroke()) ? new Joya(params.get('joya')) : null;
 
@@ -119,9 +126,6 @@ async function warmShaders(pipe, scene, camera) {
 }
 
 async function boot() {
-  // pictures come through image elements, which the script in index.html cannot send down the faster line as it does fetch
-  const straight = await window.__straight;
-  if (straight) THREE.DefaultLoadingManager.setURLModifier((u) => (/^(data|blob):/.test(u) ? u : new URL(u, location.href).href.replace(location.origin, straight)));
   const canvas = document.getElementById('c');
   const pipe = new Pipeline(canvas);
   const renderer = pipe.renderer;
@@ -172,16 +176,19 @@ async function boot() {
   const trees = createTrees(tex, ftex, world.trees);
   scene.add(trees);
   pipe.reflection.lod.push(...trees.userData.reflLod);
+  pipe.reflection.skip.push(...trees.userData.reflSkip);
   const grass = createGrass(world.grass, ftex);
   scene.add(grass);
   const arch = createArchitecture(tex);
   scene.add(arch);
   const props = createProps(propSrc, tex);
   scene.add(props);
+  pipe.reflection.skip.push(...props.userData.reflSkip);
   scene.add(createWaterfall());
   const lamps = arch.userData.lamps;
   const sacredTree = createSacredTree(tex, ftex, ISLAND.x, terrainHeight(ISLAND.x, ISLAND.z), ISLAND.z);
   scene.add(sacredTree);
+  lamps.push(sacredTree.userData.knots.lamp);
   console.log(`[sf] gen ${(tGen - t0).toFixed(0)}ms (${world.workers} workers) build ${(performance.now() - tGen).toFixed(0)}ms`, JSON.stringify(trees.userData.stats), JSON.stringify(grass.userData.stats), JSON.stringify(props.userData.stats));
 
   const sun = new THREE.DirectionalLight(0xffffff, 1);
@@ -196,9 +203,14 @@ async function boot() {
   const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, Math.PI);
   scene.add(hemi);
 
+  scene.add(createShades(renderer, { root: figSrc.passenger, head: figSrc.passenger.getObjectByName('head') }, arch.userData.shoji));
+  const angler = createAngler(tex, figSrc.boatman, lamps);
+  scene.add(angler.root);
   const boat = createBoat(tex, boatSrc, figSrc);
   scene.add(boat.root);
   lamps.push(boat.lamp);
+  const toro = createToro(lamps);
+  scene.add(toro.mesh);
   const fx = createFX(scene);
   const journey = new Journey();
   const director = new Director(camera, canvas);
@@ -214,12 +226,22 @@ async function boot() {
     z: 0,
     capture: null,
     sound: false,
+    // the first voyage runs through a whole year; the ones after it, and any address that names a season, keep to one
+    year: params.has('year') || (!named && !joya),
+    seasonHeld: false,
   };
+  const year = new Year(journey);
   env.setSeason(ctl.season);
   if (params.has('h')) env.setHours(parseFloat(params.get('h')), true);
   if (params.has('w')) env.setWeather(params.get('w'));
   if (params.has('z')) journey.s = journey.sAtZ(parseFloat(params.get('z')));
   if (params.has('mode')) director.setMode(params.get('mode'));
+  if (journey.s > journey.landS) ctl.year = false; // beyond the landing the year is over
+  if (ctl.year) {
+    if (!params.has('z')) journey.jump(year.s0);
+    if (params.has('s')) ctl.seasonHeld = true;
+    year.begin(params.has('z') ? parseFloat(params.get('z')) : YEAR_START);
+  }
   if (joya) {
     // moored off the temple, late on a night of light snow
     ctl.season = 3; ctl.autoTime = false; ctl.autoWeather = false;
@@ -257,7 +279,22 @@ async function boot() {
       if (director.mode === 'dawn') { director.setMode('follow'); director.first = true; }
     }
   }
-  if (ctl.autoTime) env.setHours(journey.hourAt(), true);
+  // the hour, season and weather of wherever the boat is
+  const hourHere = () => (ctl.year ? year.hours(journey.s) : journey.hourAt());
+  const weatherHere = (z) => (ctl.year && !ctl.seasonHeld ? year.weather(z) : journey.weatherAt(z, ctl.season));
+  function follow(z, snap = false) {
+    if (ctl.year && !ctl.seasonHeld) { env.setSeasonMix(year.seasons(journey.s)); ctl.season = env.season; }
+    if (ctl.autoTime) env.setHours(hourHere(), snap);
+    if (ctl.autoWeather) env.setWeather(weatherHere(z));
+  }
+  const musubi = new Musubi({ journey, director, env, ctl, tree: sacredTree, boat, sound, ui, fx });
+  // the slips other people have tied hang there too. A tie is counted as a visit is: a line that says one was tied
+  if (/\.billpwchan\.art$/.test(location.hostname)) {
+    fetch(`/ties.json?${Math.floor(Date.now() / 3e5)}`).then((r) => (r.ok ? r.json() : { n: 0 })).then(({ n }) => musubi.count(n)).catch(() => {});
+    if (!navigator.webdriver) musubi.onTie = () => navigator.sendBeacon?.('/visit?e=tie');
+  }
+  if (ctl.year) follow(journey.sample(journey.s, {}).z, true);
+  else if (ctl.autoTime) env.setHours(journey.hourAt(), true);
   const wall = params.has('wallpaper') ? new Wallpaper(params, { journey, env, director, pipe, ctl }) : null;
   if (wall) document.body.classList.add('wallpaper');
   env.update(0, true);
@@ -284,7 +321,7 @@ async function boot() {
   const keys = new Set();
   const app = {
     env, journey, director, ctl,
-    setSeason(i) { ctl.season = ((i % 4) + 4) % 4; env.setSeason(ctl.season); },
+    setSeason(i) { ctl.season = ((i % 4) + 4) % 4; ctl.seasonHeld = true; env.setSeason(ctl.season); },
     setHours(h) { ctl.autoTime = false; env.setHours(h); },
     setAutoTime(on) { ctl.autoTime = on; },
     setWeather(w) { ctl.autoWeather = false; env.setWeather(w); },
@@ -295,11 +332,13 @@ async function boot() {
     // otherwise they follow from the place and a frozen hour would stop the recipient's day
     shareUrl() {
       const q = new URLSearchParams(location.search);
-      for (const k of ['z', 's', 'h', 'w', 'mode', 'intro', 'joya']) q.delete(k);
+      for (const k of ['z', 's', 'h', 'w', 'mode', 'intro', 'joya', 'year']) q.delete(k);
       // while the bell is being counted, the moment is the bell
       if (HELD.includes(director.mode)) { q.set('joya', ''); return `${location.origin}${location.pathname}?${q}`; }
       q.set('z', String(Math.round(ctl.z)));
-      q.set('s', String(ctl.season));
+      const over = musubi.state >= 3; // once the slip is tied it is spring, and an ordinary voyage
+      if (ctl.year && !over) q.set('year', '1');
+      if (!ctl.year || over || ctl.seasonHeld) q.set('s', String(musubi.state === 3 ? 0 : ctl.season));
       if (!ctl.autoTime) q.set('h', env.hours.toFixed(1));
       if (!ctl.autoWeather) q.set('w', env.weather);
       if (director.mode === 'seat' || director.mode === 'cinema') q.set('mode', director.mode);
@@ -313,8 +352,9 @@ async function boot() {
       if (ctl.turning) return;
       await ui.veil(true);
       journey.jump(journey.sAtZ(PLACES[i].z + 30));
-      if (ctl.autoTime) env.setHours(journey.hourAt(), true);
-      if (ctl.autoWeather) env.setWeather(journey.weatherAt(PLACES[i].z, ctl.season));
+      musubi.reset();
+      if (ctl.year) year.begin(PLACES[i].z + 30);
+      follow(PLACES[i].z, true);
       env.update(0, true);
       director.first = true;
       await ui.veil(false);
@@ -325,10 +365,29 @@ async function boot() {
     keys.add(e.code);
     if (e.code === 'Space') { e.preventDefault(); app.togglePause(); }
     if (e.code === 'KeyM') app.toggleSound();
-    if (e.code === 'KeyC') director.setMode({ follow: 'seat', seat: 'cinema', cinema: 'follow', photo: 'follow' }[director.mode]);
+    if (e.code === 'KeyC') director.setMode({ follow: 'seat', seat: 'cinema', cinema: 'follow', photo: 'follow' }[director.mode] || director.mode);
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   window.addEventListener('blur', () => keys.clear());
+
+  let touched = 0;
+  const seasonOf = () => { const w = env.seasonW; return [w.x, w.y, w.z, w.w].indexOf(Math.max(w.x, w.y, w.z, w.w)); };
+  new Touch({
+    camera, canvas, trees: world.trees,
+    onWater(x, z, d) {
+      U.uTouch.value[touched].set(x, z, clock.t, Math.min(1.4, 0.8 + d * 0.012));
+      touched = (touched + 1) % U.uTouch.value.length;
+      sound.event('drop', { dist: d, pan: Math.max(-0.8, Math.min(0.8, (x - camera.position.x) / 30)) });
+    },
+    onTree(tree, at, d) {
+      const s = seasonOf(), leafy = tree.k === 'sakura' || tree.k === 'maple' || tree.k === 'broad';
+      const kind = env.snowGround > 0.4 ? 2 : s === 0 && tree.k === 'sakura' ? 0 : s === 2 && leafy ? 1 : 3;
+      U.uJolt.value.set(tree.x, tree.z, clock.t, 1);
+      fx.shake(clock.t, at, tree.r * 0.55, kind, kind === 0 ? 1 : kind === 3 ? 0.16 : kind === 1 ? 0.6 : 1);
+      sound.event('shake', { dist: d, snow: kind === 2 });
+    },
+    onBell(d) { sound.event('bell', { dist: d, which: 0 }); },
+  });
 
   const lampOrder = lamps.map((l, i) => i);
   const lampD = new Float32Array(lamps.length);
@@ -353,10 +412,12 @@ async function boot() {
   journey.onLoopEnd = async () => {
     if (ctl.turning) return;
     ctl.turning = true;
-    const next = (ctl.season + 1) % 4;
+    const next = ctl.year ? 0 : (ctl.season + 1) % 4; // after the year, a slow voyage for each season
     if (joya) { ctl.autoTime = true; sound.vigil = sound.hush = false; }
     await ui.paperIn(next);
     app.setSeason(next);
+    ctl.year = ctl.seasonHeld = false;
+    musubi.reset();
     journey.reset(journey.loop + 1);
     if (ctl.autoTime) env.setHours(journey.hourAt(0), true);
     env.update(0, true);
@@ -364,8 +425,9 @@ async function boot() {
     await ui.paperOut();
     ctl.turning = false;
   };
+  year.onPassage = (season) => { if (!ctl.seasonHeld) ui.passage(season); };
   journey.onPlace = (place, idx) => {
-    ui.chapter(place, idx, ctl.season);
+    if (!ctl.year || ctl.seasonHeld) ui.chapter(place, idx, ctl.season);
     // the temple bell tolls three times as the boat passes the village
     if (place.id === 'village') {
       for (const at of [2.5, 12, 21.5]) {
@@ -403,6 +465,10 @@ async function boot() {
     // steering and speed from the keyboard
     journey.steer = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
     journey.thrust = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
+    if (ctl.year) {
+      journey.cruise = year.speed(journey.s);
+      if (journey.target > 0) journey.target = journey.cruise;
+    } else journey.cruise = 4.6;
     const pose = journey.update(dt);
     ctl.z = pose.z;
     boat.update(dt, clock.t, pose);
@@ -416,18 +482,24 @@ async function boot() {
     striker.userData.swing(joya ? joya.update() : 0.34);
     if (joya?.done) newYear(dt);
     if ((director.mode === 'bell' && journey.target > 0) || (HELD.includes(director.mode) && journey.thrust > 0)) director.setMode('follow');
-    if (ctl.autoTime) env.setHours(journey.hourAt());
+    if (!musubi.update(dt, pose)) follow(pose.z);
     wall?.update(dt);
-    if (ctl.autoWeather) env.setWeather(journey.weatherAt(pose.z, ctl.season));
+    if (ctl.year && !ctl.turning && journey.target > 0) year.read(pose.z);
+    director.guide = wall ? null : ctl.year && musubi.state < 4 ? year.camera(journey.s, camera.aspect < 1) : journey.s > journey.landS - 40 ? musubi.orbit(journey.s) : null;
     env.update(dt);
     const lakeK = smoothstep(-1900, -2150, pose.z);
     U.uSpirit.value = env.night * (0.35 + 0.65 * lakeK);
 
     if (!ctl.staticCam) director.update(dt, pose);
     props.userData.update(camera);
-    trees.userData.update(camera);
+    trees.userData.update(camera, pipe.detail);
+    sacredTree.userData.knots.group.visible = camera.position.distanceToSquared(sacredTree.userData.knots.at) < 360000;
     grass.userData.update(camera);
-    fx.update(dt, clock.t, { env, camera, onBurst: (b) => app.onBurst && app.onBurst(b) });
+    angler.update(clock.t, pose);
+    // lanterns on the water: down the river on summer nights; round the island, whenever a single season is sailed
+    toro.update(dt, clock.t, camera, pose, smoothstep(0.55, 0.85, env.seasonW.y) * smoothstep(0.3, 0.7, env.night) * (pose.z < -560 && pose.z > -1300 ? 1 : 0),
+      ctl.year ? 0 : smoothstep(0.45, 0.8, U.uSpirit.value), env.lampOn);
+    fx.update(dt, clock.t, { env, camera, boat: pose, year: ctl.year, turning: ctl.year ? year.turning : 0, onBurst: (b) => app.onBurst && app.onBurst(b) });
 
     sky.uniforms.uCloud.value = env.cloud;
     sky.uniforms.uCloudDark.value = env.dark;
@@ -480,7 +552,7 @@ async function boot() {
     requestAnimationFrame(frame);
   }
 
-  window.__sf = { env, camera, pipe, scene, U, journey, director, boat, app, fx, ui, sound, terrainHeight, wall, THREE };
+  window.__sf = { year, musubi, env, camera, pipe, scene, U, journey, director, boat, app, fx, ui, sound, terrainHeight, wall, THREE };
   await warmShaders(pipe, scene, camera);
   ui.attach(app);
   if (direct) {
@@ -503,6 +575,10 @@ async function boot() {
       .then(() => loadPropsHi(renderer, propSrc))
       .then((hi) => props.userData.upgrade(hi, pipe.reflection, aniso))
       .catch((e) => console.warn('[sf] full-detail props unavailable', e));
+  }
+  if (!document.hidden) {
+    for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r));
+    pipe.gauge();
   }
   performance.mark('ready');
   if (direct) performance.mark('in');

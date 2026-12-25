@@ -49,6 +49,21 @@ sakura.billpwchan.art, sakura-jp.billpwchan.art, sakura.52-198-144-26.sslip.io {
 	handle /visit {
 		respond 204
 	}
+	# how many slips have been tied under the tree (deploy/ties.sh)
+	handle /ties.json {
+		root * /srv/sites/sakura-fantasy
+		header Cache-Control "public, max-age=60"
+		file_server
+	}
+	# the film of the year for phones (pipeline/film), kept beside the releases; its address changes with each cut
+	handle /film/* {
+		root * /srv/sites/sakura-fantasy
+		@reel path *.mp4
+		header @reel Cache-Control "public, max-age=31536000, immutable"
+		@cut path *.json
+		header @cut Cache-Control "no-cache"
+		file_server
+	}
 	handle /healthz {
 		respond "ok" 200
 	}

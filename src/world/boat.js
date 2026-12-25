@@ -69,7 +69,7 @@ const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'];
 // mino: the straw rain cape, three tiers of loose stalks over the shoulders and back, open at the front for the
 // arms; put on when it rains or snows
 const MINO = [0.5, 0.4, 0.24];
-function mino(mats, seed = 5) {
+export function mino(mats, seed = 5) {
   const kit = new Kit();
   let r = seed;
   const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);

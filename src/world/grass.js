@@ -7,8 +7,10 @@ import { rng } from '../lib/math.js';
 import { LAYER_NOREFL } from '../core/pipeline.js';
 
 import { KINDS } from './place-grass.js';
+import { ISLAND } from './layout.js';
 
 export const GRASS_CHUNK = 60;
+const ISLE = `#define SF_ISLE vec2(${ISLAND.x.toFixed(1)}, ${ISLAND.z.toFixed(1)})`;
 
 // --------------------------------------------------------------- geometry
 
@@ -130,6 +132,7 @@ const GRASS_HEAD = /* glsl */ `
   attribute vec4 iB; // scale, seed, -, -
   varying vec4 vBlade; varying float vGSeed; varying float vFade; varying float vGust;
   uniform float uFar;
+  ${ISLE}
   ${WIND_GLSL}
 `;
 
@@ -156,7 +159,7 @@ function grassMaterial(kind, florets) {
         }`,
       vertex: /* glsl */ `
         {
-          float dist = distance(iA.xyz, cameraPosition);
+          float dist = distance(iA.xyz, cameraPosition) * (distance(iA.xz, SF_ISLE) < 40.0 ? 0.42 : 1.0); // the island is always looked at from across the lake
           // thin out with distance: far clumps shrink away instead of popping
           float keep = smoothstep(uFar, uFar * 0.55, dist) * step(iB.y, smoothstep(uFar * 1.05, uFar * 0.25, dist) + 0.15);
           float season = 1.0;
@@ -237,6 +240,7 @@ const CARD_HEAD = /* glsl */ `
   uniform vec4 uCellRect[${CELLS.length}];
   uniform vec2 uCellSize[${CELLS.length}];
   uniform float uFar;
+  ${ISLE}
   varying vec2 vCardUv; varying float vH; varying float vGSeed; varying float vFade; varying float vGust;
   varying vec3 vCT, vCN;
   ${WIND_GLSL}
@@ -288,7 +292,7 @@ function cardMaterial(kind, atlas, atlasN) {
       beginNormal: /* glsl */ `objectNormal = vec3(0.0, 1.0, 0.0);`,
       vertex: /* glsl */ `
         {
-          float dist = distance(iA.xyz, cameraPosition);
+          float dist = distance(iA.xyz, cameraPosition) * (distance(iA.xz, SF_ISLE) < 40.0 ? 0.42 : 1.0); // the island is always looked at from across the lake
           // thin out with distance: far clumps shrink away instead of popping
           float keep = smoothstep(uFar, uFar * 0.55, dist) * step(iB.y, smoothstep(uFar * 1.05, uFar * 0.25, dist) + 0.15);
           float season = 1.0;
@@ -414,7 +418,7 @@ export function createGrass(packs, ftex) {
       mesh.castShadow = false;
       mesh.matrixAutoUpdate = false;
       mesh.layers.set(LAYER_NOREFL);
-      mesh.userData.far = mat.userData.far;
+      mesh.userData.far = mat.userData.far * (minZ < ISLAND.z + 34 && maxZ > ISLAND.z - 34 ? 2.3 : 1);
       group.add(mesh);
     }
   }

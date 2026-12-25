@@ -1,6 +1,6 @@
 // The voyage: a path down the river centre, through the great torii and once around the sacred island.
 // Owns the boat's progress, the steering offset, and the day/weather schedule that follows the journey.
-import { riverAt, ISLAND, PLACES, Z_START } from '../world/layout.js';
+import { riverAt, ISLAND, PLACES, Z_START, LANDING } from '../world/layout.js';
 import { SITES } from '../world/sites.js';
 import { clamp, lerp, smoothstep } from '../lib/math.js';
 
@@ -19,17 +19,19 @@ function buildPath() {
     }
     return [i < 4 || i > raw.length - 5 ? p[0] : sx / n, p[1]];
   });
-  // ease into the lake: from the mouth to the west side of the island, then once around it
+  // into the lake: from the mouth to the landing before the island's shrine, where the boat lies broadside to the
+  // tree, then out to the west side and once around the island
+  const bezier = (...P) => {
+    for (let i = 1; i <= 40; i++) {
+      const t = i / 40, u = 1 - t;
+      sm.push([0, 1].map((k) => u * u * u * P[0][k] + 3 * u * u * t * P[1][k] + 3 * u * t * t * P[2][k] + t * t * t * P[3][k]));
+    }
+  };
   const p0 = sm[sm.length - 1];
   const wx = ISLAND.x - ORBIT_R, wz = ISLAND.z;
-  const P = [p0, [p0[0], p0[1] - 60], [wx, wz + 60], [wx, wz]];
-  for (let i = 1; i <= 40; i++) {
-    const t = i / 40, u = 1 - t;
-    sm.push([
-      u * u * u * P[0][0] + 3 * u * u * t * P[1][0] + 3 * u * t * t * P[2][0] + t * t * t * P[3][0],
-      u * u * u * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t * t * t * P[3][1],
-    ]);
-  }
+  bezier(p0, [p0[0], p0[1] - 78], [LANDING.x + 46, LANDING.z], [LANDING.x, LANDING.z]);
+  const landing = sm.length;
+  bezier([LANDING.x, LANDING.z], [LANDING.x - 40, LANDING.z], [wx, wz + 36], [wx, wz]);
   const orbitStart = sm.length;
   for (let i = 1; i <= 160; i++) {
     const a = Math.PI + (i / 160) * Math.PI * 2;
@@ -37,7 +39,7 @@ function buildPath() {
   }
   const len = new Float32Array(sm.length);
   for (let i = 1; i < sm.length; i++) len[i] = len[i - 1] + Math.hypot(sm[i][0] - sm[i - 1][0], sm[i][1] - sm[i - 1][1]);
-  return { pts: sm, len, total: len[len.length - 1], orbitS: len[orbitStart - 1] };
+  return { pts: sm, len, total: len[len.length - 1], orbitS: len[orbitStart - 1], landS: len[landing - 1] };
 }
 
 // when on the journey (0..1) it is what time of day: misty dawn at the start, night by the island
@@ -53,6 +55,8 @@ export class Journey {
     this.len = p.len;
     this.total = p.total;
     this.orbitS = p.orbitS;
+    this.landS = p.landS;
+    this.berth = Infinity; // the boat comes to rest here, however fast it was going
     this.s = 0;
     this.speed = 0;
     this.cruise = 4.6; // m/s
@@ -153,6 +157,8 @@ export class Journey {
     // speed eases toward the cruise or the player's thrust
     const want = clamp(this.target + this.thrust * 4, 0, 11);
     this.speed += (want - this.speed) * (1 - Math.exp(-dt * (want > this.speed ? 0.6 : 1.1)));
+    // way enough: the speed that still runs out at the berth
+    if (this.berth < Infinity) this.speed = Math.min(this.speed, Math.sqrt(Math.max(0, this.berth - this.s) * 2 * 0.16));
     this.s += this.speed * dt;
     if (this.s >= this.total) {
       this.s = this.total;

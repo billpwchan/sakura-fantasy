@@ -58,8 +58,9 @@ export class Joya {
   }
 }
 
-// 1 → 一, 72 → 七十二, 108 → 百八
+// 1 → 一, 72 → 七十二, 108 → 百八, 1204 → 千二百四; from ten thousand on, in 万
 export function kanji(n) {
-  const D = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'], t = Math.floor((n % 100) / 10);
-  return (n >= 100 ? '百' : '') + (t ? (t > 1 ? D[t] : '') + '十' : '') + D[n % 10];
+  const D = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  if (n >= 10000) return kanji(Math.floor(n / 10000)) + '万' + (n % 10000 ? kanji(n % 10000) : '');
+  return [[1000, '千'], [100, '百'], [10, '十']].map(([k, u]) => { const d = Math.floor(n / k) % 10; return d ? (d > 1 ? D[d] : '') + u : ''; }).join('') + D[n % 10];
 }

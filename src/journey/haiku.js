@@ -8,6 +8,8 @@ export const POETS = {
   boncho: { jp: '凡兆', seal: '兆', en: 'Bonchō' },
   ryokan: { jp: '良寛', seal: '寛', en: 'Ryōkan' },
   chiyo: { jp: '千代女', seal: '千', en: 'Chiyo-ni' },
+  ransetsu: { jp: '嵐雪', seal: '嵐', en: 'Ransetsu' },
+  shonagon: { jp: '清少納言', seal: '清', en: 'Sei Shōnagon, <span class="w">The Pillow Book</span>, c. 1000' },
 };
 
 export const HAIKU = {

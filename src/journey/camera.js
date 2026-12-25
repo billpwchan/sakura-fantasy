@@ -25,6 +25,10 @@ export class Director {
     this.fov = 50;
     this.lookYaw = 0; this.lookPitch = 0;
     this.first = true;
+    this.aside = 0; // how far across the river, in metres of x, the guide has it look past the boat
+    this.guide = null; // where the voyage would have the follow camera, until a hand takes it
+    this.guided = 1;
+    this.lookY = null;
     this._fw = V(); this._rt = V(); this._v = V();
     this.bind(dom);
   }
@@ -48,6 +52,7 @@ export class Director {
         if (this.mode === 'cinema' || HELD.includes(this.mode)) this.setMode('follow');
         this.wantYaw -= dx * 0.005;
         this.wantPitch = clamp(this.wantPitch + dy * 0.003, -0.05, 1.25);
+        this.guided = 0;
       }
     });
     const up = (e) => { if (drag && drag.id === e.pointerId) drag = null; };
@@ -59,6 +64,7 @@ export class Director {
       if (this.mode === 'seat') { this.fov = clamp(this.fov + e.deltaY * 0.02, 22, 70); return; }
       if (this.mode === 'cinema' || HELD.includes(this.mode)) this.setMode('follow');
       this.wantDist = clamp(this.wantDist * Math.exp(e.deltaY * 0.0012), 4.5, 90);
+      this.guided = 0;
     }, { passive: false });
     // pinch zoom on touch
     const touches = new Map();
@@ -68,6 +74,8 @@ export class Director {
       if (e.touches.length === 2 && pinch0) {
         const d = this.pinchD(e.touches);
         this.wantDist = clamp(this.wantDist * (pinch0 / d), 4.5, 90);
+        this.guided = 0;
+        this.idle = 0;
         pinch0 = d;
       }
     }, { passive: true });
@@ -84,6 +92,12 @@ export class Director {
     if (m === 'seat') { this.lookYaw = 0; this.lookPitch = 0.02; this.fov = 50; }
     if (m === 'follow' || m === 'photo') this.fov = 50;
     this.onMode && this.onMode(m);
+  }
+
+  // frame(shot, pos, look) sets the camera each frame; ease: seconds to get there from here, 0 cuts
+  play({ frame, tall, fov = 45, fovTall = fov, ease = 0 }) {
+    this.scripted = { frame, tall, fov: this.camera.aspect < 1 ? fovTall : fov, ease, t: 0, pos0: this.pos.clone(), look0: this.look.clone(), fov0: this.camera.fov };
+    if (this.mode !== 'shot' && this.mode !== 'photo') this.setMode('shot');
   }
 
   // composed shots for cinema mode, relative to the boat
@@ -107,6 +121,21 @@ export class Director {
     const fx = Math.sin(h), fz = Math.cos(h);
     const k = 1 - Math.exp(-dt * 3.2);
     this.idle += dt;
+    // left alone, the camera goes back to the voyage's own framing, slowly
+    const gd = this.mode === 'follow' ? this.guide : null;
+    if (gd) {
+      if (this.idle > 14) this.guided = Math.min(1, this.guided + dt / 6);
+      const kg = this.first && this.guided === 1 ? 1 : 1 - Math.exp(-dt * 1.4 * this.guided * this.guided);
+      let dy = gd.yaw - this.wantYaw;
+      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      this.wantYaw += dy * kg;
+      this.wantPitch += (gd.pitch - this.wantPitch) * kg;
+      this.wantDist += (gd.dist - this.wantDist) * kg;
+      this.fov += (gd.fov - this.fov) * kg;
+      this.aside += ((gd.aside || 0) - this.aside) * kg;
+      if (this.first && this.guided === 1) { this.yaw = this.wantYaw; this.pitch = this.wantPitch; this.dist = this.wantDist; cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    }
+    const wantLook = gd ? gd.y : null;
 
     this.yaw += (this.wantYaw - this.yaw) * (1 - Math.exp(-dt * 6));
     this.pitch += (this.wantPitch - this.pitch) * (1 - Math.exp(-dt * 6));
@@ -115,9 +144,12 @@ export class Director {
     let snap = false;
     if (this.mode === 'follow' || this.mode === 'photo') {
       const a = h + Math.PI + this.yaw;
-      const cd = this.dist * Math.cos(this.pitch);
-      this.tPos.set(boat.x + Math.sin(a) * cd, 1.4 + this.dist * Math.sin(this.pitch), boat.z + Math.cos(a) * cd);
-      this.tLook.set(boat.x + fx * 3.5, 1.6 + this.dist * 0.04, boat.z + fz * 3.5);
+      // an upright picture is narrow: the more broadside the boat, the further off and the nearer the middle it is kept
+      const up = cam.aspect < 1 ? Math.min(1, Math.abs(Math.sin(this.yaw)) * 1.6) : 0, ahead = 3.5 - 3 * up, dist = this.dist * (1 + 0.24 * up);
+      const cd = dist * Math.cos(this.pitch);
+      this.tPos.set(boat.x + Math.sin(a) * cd, 1.4 + dist * Math.sin(this.pitch), boat.z + Math.cos(a) * cd);
+      const y0 = 1.6 + this.dist * 0.04;
+      this.tLook.set(boat.x + fx * ahead + (gd ? this.aside * this.guided : 0), wantLook === null ? y0 : y0 + (wantLook - y0) * this.guided, boat.z + fz * ahead);
     } else if (this.mode === 'seat') {
       const a = h + this.lookYaw;
       this.tPos.set(boat.x + fx * 1.9, 0.86, boat.z + fz * 1.9);
@@ -139,6 +171,20 @@ export class Director {
       this.tPos.set(b.x - 19 - this.dawnT * 0.012, 3, b.z - 27 + this.dawnT * 0.02);
       this.tLook.set(b.x + (tall ? -70 : -77), tall ? 14 : 16, b.z + (tall ? 58 : 50));
       this.fov = tall ? 58 : 45;
+      snap = true;
+    } else if (this.mode === 'shot') {
+      // a shot somebody else composes: it eases in from wherever the camera was, or cuts
+      const s = this.scripted;
+      s.t += dt;
+      s.frame(s, this.tPos, this.tLook);
+      if (cam.aspect < 1 && s.tall) s.tall(s, this.tPos, this.tLook);
+      if (s.ease > 0 && s.t < s.ease) {
+        const u = s.t / s.ease, e = u * u * u * (u * (u * 6 - 15) + 10);
+        this.tPos.lerpVectors(s.pos0, this.tPos, e);
+        this.tLook.lerpVectors(s.look0, this.tLook, e);
+        this.fov = s.fov0 + (s.fov - s.fov0) * e;
+      } else this.fov = s.fov;
+      if (Math.abs(cam.fov - this.fov) > 1e-3) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
       snap = true;
     } else if (this.mode === 'cinema') {
       if (!this.shot || this.shot.t > this.shot.dur) { this.nextShot(boat); snap = true; }

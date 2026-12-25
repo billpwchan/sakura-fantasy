@@ -75,6 +75,7 @@ export class Pipeline {
     this.clock = 0;
     this._sorted = new Float32Array(90);
     this.shadowEvery = 1;
+    this.thrift = 1;
     this.rescue = new Rescue(this, () => this.lighten());
     this.frame = 0;
     this.sunUv = new THREE.Vector2();
@@ -94,6 +95,7 @@ export class Pipeline {
     const W = Math.max(2, Math.round(this.cssW * this.dpr * this.scale));
     const H = Math.max(2, Math.round(this.cssH * this.dpr * this.scale));
     this.W = W; this.H = H;
+    this.detail = Math.min(1.2, Math.max(0.45, H / 1200)) * this.thrift; // how far off the trees turn to lighter forms
     this.rtOpaque.setSize(W, H);
     this.rtMain.setSize(W, H);
     this.reflection.setSize(Math.round(W * this.reflScale), Math.round(H * this.reflScale));
@@ -178,13 +180,30 @@ export class Pipeline {
   }
 
   // what a machine still short of 30 fps at the lowest scale can do without: a smaller mirror, the sun's shadows
-  // redrawn every third frame, and less multisampling
+  // redrawn every third frame, lighter trees closer by, and less multisampling
   lighten() {
+    this.thrift = 0.6;
     this.shadowEvery = 3;
     this.reflScale = 0.3;
     this.rtOpaque.dispose();
     this.rtOpaque.samples = 2;
     this.applyScale();
+  }
+
+  // Before anybody is looking: the opening view drawn a few times, each waited for, to begin at about the scale this
+  // machine holds. Starting at full size and stepping down cost the first half minute its smoothness. Roughly half of a
+  // frame's time goes by the pixel
+  gauge() {
+    if (this.lockScale || !this.last) return;
+    const gl = this.renderer.getContext(), px = new Uint8Array(4);
+    const draw = () => { this.render(...this.last); this.renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+    draw();
+    const t0 = performance.now();
+    let n = 0;
+    while (n < 6 && (n < 1 || performance.now() - t0 < 200)) { draw(); n++; }
+    this.gauged = (performance.now() - t0) / n;
+    const still = this.gauged * 0.5, room = Math.max(0, 14 - still);
+    this.setScale(this.scale * Math.min(1, Math.max(0.7, Math.sqrt(room / still)))); // the governor does the rest
   }
 
   setScale(s) {
@@ -204,6 +223,7 @@ export class Pipeline {
 
   render(scene, camera, opts) {
     const r = this.renderer;
+    this.last = [scene, camera, opts];
     r.info.reset();
     this.frame++;
     if (this.frame % this.shadowEvery === 0) r.shadowMap.needsUpdate = true;

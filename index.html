@@ -19,7 +19,7 @@
 <meta name="twitter:description" content="A boat journey through four seasons of a Japanese river valley, rendered live with three.js.">
 <meta name="twitter:image" content="https://sakura.billpwchan.art/og.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23c8402a'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23fff3ea' font-family='serif' font-weight='700'%3E%E6%A1%9C%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="./fonts/ShipporiMinchoB1-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/ShipporiMinchoB1-800.woff2?2" as="font" type="font/woff2" crossorigin>
 <style>
   html, body { margin: 0; height: 100%; background: #07090b; overflow: hidden; }
   canvas#c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; outline: none; }
@@ -209,13 +209,13 @@
 /* the valley takes a while to come down, so the title opens on a film of it: one stretch of river, four seasons. The still stays for whoever saves data, asked for less motion, or cannot play it */
 (function () {
   var v = document.querySelector('#load video'), c = navigator.connection || {};
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || c.saveData || /2g/.test(c.effectiveType || '') || /[?&](?!ref|utm_|joya|intro)\w/.test(location.search)) { v.remove(); return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || c.saveData || /2g/.test(c.effectiveType || '') || /[?&](?!ref|utm_|joya|intro|live|film|year(?!=1))\w/.test(location.search)) { v.remove(); return; }
   var f = '/film-' + (matchMedia('(orientation: portrait)').matches ? 'tall' : 'wide');
   v.innerHTML = '<source src="' + f + '.av1.mp4" type=\'video/mp4; codecs="av01.0.05M.08"\'><source src="' + f + '.mp4" type="video/mp4">';
   v.muted = true;
   var p = v.play(); if (p) p.catch(function () {});
 })();
 </script>
-<script type="module" src="/src/main.js"></script>
+<script type="module" src="/src/enter.js"></script>
 </body>
 </html>

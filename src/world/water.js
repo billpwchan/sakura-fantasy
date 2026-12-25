@@ -89,6 +89,8 @@ export class Reflection {
     this._view = new THREE.Vector3(); this._target = new THREE.Vector3(); this._pp = new THREE.Vector3();
     // [mesh, geometry] pairs: cheaper stand-ins swapped in for the mirror pass only
     this.lod = [];
+    // [mesh with its own bounding sphere, distance]: too small beyond it to show in the ripples
+    this.skip = [];
   }
   setSize(w, h) { this.rt.setSize(Math.max(1, w), Math.max(1, h)); }
   render(renderer, scene, camera, layersMask) {
@@ -131,7 +133,14 @@ export class Reflection {
     this.primed = true;
     const lod = this.lod;
     for (let i = 0; i < lod.length; i++) { const e = lod[i]; e[2] = e[0].geometry; e[0].geometry = e[1]; }
+    const skip = this.skip;
+    for (let i = 0; i < skip.length; i++) {
+      const e = skip[i], b = e[0].boundingSphere;
+      e[2] = e[0].visible;
+      if (e[2] && b.center.distanceTo(camPos) - b.radius > e[1]) e[0].visible = false;
+    }
     renderer.render(scene, cam);
+    for (let i = 0; i < skip.length; i++) skip[i][0].visible = skip[i][2];
     for (let i = 0; i < lod.length; i++) { const e = lod[i]; e[0].geometry = e[2]; }
     sm.needsUpdate = shadowDue;
   }
@@ -186,7 +195,7 @@ export function createWater(reflection) {
       uniform mat4 uBoatInv;
       const float HULL_WL[36] = float[36](0.558, 0.574, 0.608, 0.646, 0.674, 0.685, 0.685, 0.685, 0.685, 0.685, 0.685, 0.685, 0.685, 0.685, 0.685, 0.685, 0.685, 0.685, 0.685, 0.680, 0.670, 0.651, 0.624, 0.588, 0.544, 0.491, 0.426, 0.348, 0.256, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
       uniform float uBoatK;
-      uniform vec4 uOar, uEddy[8], uWake[16];
+      uniform vec4 uOar, uEddy[8], uWake[16], uTouch[6];
       uniform mat4 uReflMat;
       uniform vec4 uFwL[3];
       uniform vec4 uFwC[3];
@@ -452,6 +461,24 @@ export function createWater(reflection) {
           }
         }
 
+        // a touch: a ring that runs out, two or three crests behind it, and the petals it pushes back
+        vec2 part = vec2(0.0);
+        for (int i = 0; i < 6; i++) {
+          vec4 tc = uTouch[i];
+          float age = uTime - tc.z;
+          if (age < 0.0 || age > 9.0) continue;
+          vec2 q = wp.xz - tc.xy;
+          float d = length(q);
+          if (d > 14.0) continue;
+          vec2 u = q / max(d, 1e-3);
+          float front = 0.15 + age * 1.35, x = front - d;
+          float ring = step(0.0, x + 0.35) * exp(-max(x, 0.0) * 1.1) * smoothstep(-0.35, 0.05, x) * exp(-age * 0.55) * tc.w;
+          n += u * sin(x * 9.0) * ring * 1.5;
+          foam += exp(-d * d * 30.0) * exp(-age * 7.0) * 0.5 * tc.w;
+          float hole = 1.5 * tc.w * smoothstep(0.0, 1.6, age) * smoothstep(9.0, 4.0, age);
+          part += u * hole * exp(-d * d / 3.2) * min(d * 1.6, 1.0);
+        }
+
         // What a pixel resolves of the ripples, and what it cannot. Ripples finer than a few pixels are averaged away
         // by the texture's mips, but the surface is just as rough: their slopes become roughness that blurs the
         // reflection, instead of leaving a mirror. Seen low, a pixel's footprint is long toward the viewer (dFdy) and
@@ -585,9 +612,9 @@ export function createWater(reflection) {
         col = mix(col, foamCol, foam * 0.78);
 
         // hanaikada: in spring, fallen petals drift in rafts along the banks below the avenue, drawn out by the current
-        float petK = uSeason.x * smoothstep(-200.0, -250.0, wp.z) * smoothstep(-780.0, -680.0, wp.z) * (1.0 - lake);
+        float petK = min(1.0, uSeason.x * 2.4) * smoothstep(-200.0, -250.0, wp.z) * smoothstep(-780.0, -680.0, wp.z) * (1.0 - lake);
         if (petK > 0.01) {
-          vec2 pq = wp.xz - flow * uTime * 0.9;
+          vec2 pq = wp.xz - part - flow * uTime * 0.9;
           vec2 ps = vec2(pq.x * 0.55, pq.y * 0.14);
           float band = smoothstep(0.45, 0.95, abs(across) + (sfNoise(ps * 0.7) - 0.5) * 0.5);
           float raft = smoothstep(0.42, 0.66, sfNoise(ps) * 0.6 + sfNoise(pq * 0.9) * 0.4) * band;

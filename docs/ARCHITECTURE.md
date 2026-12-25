@@ -6,12 +6,14 @@ runtime dependency is three.js.
 
 ```
 src/
+├── enter.js       which way in: the live river, or the film of it on a phone
 ├── main.js        boot, the frame loop, input, the glue between systems
+├── film/          the page round the film: title, season cards, the slip
 ├── core/          renderer passes (pipeline.js), post chain (post.js), shared uniforms, textures
 ├── env/           time of day, season and weather → the shared uniforms
 ├── world/         valley layout, terrain, water, trees, grass, buildings, props, boat, people, sky
-├── fx/            petals, leaves, snow, rain, fireflies, wisps, lanterns, fireworks
-├── journey/       the voyage, the camera director, the haiku
+├── fx/            petals, leaves, snow, rain, fireflies, wisps, sky lanterns, fireworks
+├── journey/       the voyage, the year (year.js), its end (musubi.js), touch, the camera director, the poems
 ├── audio/         the generative score and soundscape
 └── ui/            loader, title, chapter cards, kanji dock, About, photo mode
 ```
@@ -82,7 +84,8 @@ flowchart LR
 The canvas is drawn at a **render scale** between 0.5 and 1.0 of device pixels. On a 4K screen at 2×, resolution
 is most of what reads as sharpness, so the governor (in `pipeline.js`) keeps the scale as high as frames allow. It
 judges full 1.5 s windows of frame times, by their p90 and their share of missed frames:
-- It waits 6 s after load, while shaders compile and the GPU raises its clocks.
+- Behind the loader it draws the opening view a few times and starts from the scale that view can hold, never below 0.7×.
+- It then waits 6 s, while shaders compile and the GPU raises its clocks.
 - When p90 is over budget it steps the scale down by 12%; when only a few frames miss, by 5%, so it settles just under
   what the GPU holds instead of well below it.
 - After a run of clean frames, it probes back up. A probe that fails halves the next step and doubles the wait, so
@@ -140,12 +143,13 @@ Seasons blend per card, so a tree comes into leaf branch by branch, not all at o
 
 ### Draw calls
 
-Instances are grouped per **240 m chunk** and species variant. Each group is one `InstancedMesh`, so frustum culling
-stays coarse but cheap.
+Instances are grouped per **240 m chunk** and species variant, and close to the river per 80 m of it. Each group is one
+`InstancedMesh`, so frustum culling stays coarse but cheap. Two chunks at a time, 480 m of the valley, also exist as a
+single mesh per species and variant. Beyond 345 m that one is drawn in their place, and past 700 m it has no trunks.
 
 ### Level of detail
 
-The tier is chosen by distance from the water, which is where the camera always is.
+The tier is chosen first by distance from the water, which is where the camera always is.
 
 | Distance from the river | Wood | Leaf cards |
 |---|---|---|
@@ -153,6 +157,14 @@ The tier is chosen by distance from the water, which is where the camera always 
 | 36 – 80 m | twigs under 3 cm radius dropped, fewer sides | every 2nd card, scaled ×1.4 |
 | > 80 m | twigs under 7 cm dropped | every 4th card, scaled ×1.85 |
 | reflection | the > 80 m tier | every 4th card |
+
+And whatever its tier, a group takes the lighter one while the camera is far up or down the river: the middle tier from
+95 m, the lightest from 210 m, measured to its nearest tree. Before that rule the avenue drew 32 million triangles a
+frame, a third of them bamboo and oaks more than 500 m away, and no render scale could buy those back.
+
+These distances are for a picture 1,200 pixels high. They are divided by the height actually drawn, so a small window or a
+lowered render scale takes the lighter trees sooner, where the difference is under a pixel. The mirror leaves out trunks more
+than 220 m away.
 
 The camera can leave the boat. Photo mode and the follow camera can be orbited and zoomed out over the bank, so a far group swaps to full
 detail when the camera comes within 30 m of one of its trees, and back at 34 m. The check is a bounding sphere per
@@ -188,11 +200,14 @@ boat's surge follow the same phase. The fabrics are drawn in `world/figures.js`:
 
 ## 6 · Night
 
+The lanterns on the water are built things (`world/toro.js`): instanced washi boxes on wooden floats, carried by the
+current, that the hull pushes aside. The five nearest are lamps, so they light the water and the boat. The shadows on the
+lit shoji (`world/shades.js`) are the passenger's own model, drawn once from four sides into a small texture.
+
 After dark, `fx/fx.js` adds a fantasy layer. All motion runs in vertex shaders; the CPU sets a few weights per frame.
 The layer includes:
 - foxfire wisps;
 - the sacred tree's glow;
-- lanterns set floating on the lake;
 - sky lanterns rising from the island;
 - summer fireworks with their sound delayed by distance at 343 m/s. Every burst's flash reaches the banks, the
   haze and the sky, and the three brightest are lights the ripples glint with, as wide as the burst itself.
@@ -206,8 +221,31 @@ route enters the lake through the floating torii, circles the island, and starts
 Arriving at each place shows a chapter card with a classical haiku chosen for that place and season
 (`journey/haiku.js`).
 
+### The year
+
+The opening voyage runs through a whole year. `journey/year.js` holds it as tables along the river: the hour, the speed,
+the weather, the season weights and the follow camera's framing, each read through a monotone cubic by distance run. The
+hours come from *The Pillow Book*, so most of each day goes by at a threshold: under the bridge the sun crosses the sky.
+Because season is four weights in one uniform, a turn costs nothing. Blossom gives way to leaf spray by spray, each at its
+own moment, while every idle snowflake and raindrop in the pool falls as a petal.
+
+`journey/musubi.js` is the end. The boat runs down to rest at the berth, a slip is drawn, and once it is tied the hour and
+the season follow the flower:
+- The sacred tree's cards carry their centres, and one uniform (`uOpen`: a point and a radius) opens them outward from the
+  knot.
+- The rack of cords is placed first and the tree is grown round it (`world/knots.js`), so twigs hang just beyond the slip
+  and none in front of it.
+- The other slips are real. A tie sends one line to the server, `deploy/ties.sh` counts them, and the page hangs that many,
+  in a fixed order from the middle outward.
+
+`journey/touch.js` turns a tap into a ray against the water, the crowns near the river and the belfry. A touched tree
+sheds what its season has put there, from a pool of four small bursts, and shakes: `uJolt` (where, when, how hard) goes into
+the same wind function that moves every branch and its shadow.
+
+### The camera
+
 `journey/camera.js` has four modes, and the camera always stays above ground and water:
-- an orbitable follow camera;
+- an orbitable follow camera, which the year's voyage frames until a hand takes it (it goes back after 14 idle seconds);
 - the passenger's seat;
 - a cinematic director that cuts between composed shots;
 - a photo mode: an orbit camera, interface hidden, that exports PNGs.
@@ -225,7 +263,30 @@ The app loads in two tiers:
 
 Touch devices stay on the quick tier (`?tier=lo` forces it).
 
-## 9 · Sound
+## 9 · The film
+
+A phone has to fetch about 46 MB before it can sail, and most visitors on one had left by then. So `enter.js` gives phones,
+and machines without WebGL 2 or with a software renderer, a film of the same year that starts at once (`?live` asks for the
+river anyway). Only the picture and the sound are recorded. The title, the season cards and the poem slip are the site's
+own interface over the video, and a slip tied there counts like any other.
+
+- `pipeline/film/shots.mjs` is the shot list: where on the river each begins, and for how long.
+- `shoot.mjs` takes over the page's clock, steps it a thirtieth of a second at a time and encodes the canvas with WebCodecs.
+- `sound.mjs` sails the same shots in real time and records the mixer.
+- `cut.mjs` joins them and writes `cut.json`, the times the page needs. Every cut is made in AV1, HEVC and H.264, about 45, 50
+  and 85 MB for the whole film, and has file names of its own, so a release never changes a film somebody is watching.
+
+The page takes the smallest format the browser says it plays and falls back one at a time. The second reel is opened by the
+same tap that starts the first, or an iPhone would play it without sound. The snow goes on falling until the spring reel is
+really running. A film stopped from outside, by a call or a headphone, waits for a tap.
+
+The upright and the wide film share one sound track, so the fireworks go up from a fixed seed in every pass. An upright
+picture also has framing of its own: the camera stands further off, and the fires and the man fishing are brought into it.
+
+The files live beside the releases on the server (`/film/`), not in this repository; `deploy/deploy.sh` sends them from `.cache/film`. A copy of the site without them sails
+live everywhere.
+
+## 10 · Sound
 
 Sound lives in three modules:
 - `audio/sound.js` mixes the valley. It synthesises the river, wind, rain and the oar. It places recordings made in Japan

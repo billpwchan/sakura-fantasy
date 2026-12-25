@@ -34,6 +34,7 @@ const CP = [
 
 export const LAKE = { x: 0, z: -2330, r: 188 };
 export const ISLAND = { x: 6, z: -2345, r: 34 };
+export const LANDING = { x: ISLAND.x - 2, z: ISLAND.z + 43 }; // where the boat comes to rest, before the island's shrine
 export const Z_START = 40;
 export const Z_LAKE = -2110;
 

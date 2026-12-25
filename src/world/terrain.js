@@ -1,5 +1,6 @@
 // Valley terrain: chunks along the river, columns dense at the water and stretching out to the ridges.
 // Shading: riverbed pebbles, wet shore, seasonal meadow, forest floor, triplanar rock, settled snow.
+import { ISLAND } from './layout.js';
 import * as THREE from 'three';
 import { patch } from '../core/shared.js';
 
@@ -166,7 +167,10 @@ export function createTerrain(data, tex) {
           // fallen petals carpet the cherry avenue in spring, drifting into the hollows: a pink cast where they lie
           // thick, single petals scattered elsewhere
           float avenue = smoothstep(-205.0, -245.0, wp.z) * smoothstep(-675.0, -630.0, wp.z) * smoothstep(24.0, 7.0, sd) * smoothstep(-0.05, 0.25, wp.y);
-          float petK = avenue * sp * (1.0 - rockW);
+          // and lie under the sacred tree
+          float isle = distance(wp.xz, vec2(${ISLAND.x.toFixed(1)}, ${ISLAND.z.toFixed(1)}));
+          avenue = max(avenue, smoothstep(19.0, 6.0, isle));
+          float petK = avenue * min(1.0, sp * 2.4) * (1.0 - rockW);
           if (petK > 0.01) {
             float drift = smoothstep(0.3, 0.8, sfNoise(wp.xz * 0.4 + 2.0) * 0.6 + sfNoise(wp.xz * 1.7) * 0.4);
             vec3 pcol = vec3(0.86, 0.62, 0.68);
@@ -187,10 +191,12 @@ export function createTerrain(data, tex) {
         // snow: covers flat ground first, rock last; the bed stays clear
         float snowK = uSnow * (1.0 - bedW);
         if (snowK > 0.001) {
-          float cov = smoothstep(0.62 - 0.4 * snowK, 0.9 - 0.3 * snowK, gN.y + (nB - 0.5) * 0.35) * smoothstep(0.0, 0.4, snowK + nA * 0.4 - 0.2);
+          // (far off, where a face is a few triangles, rock and snow run into each other)
+          float cov = smoothstep(0.62 - 0.4 * snowK - 0.34 * smoothstep(160.0, 380.0, dist), 0.9 - 0.3 * snowK, gN.y + (nB - 0.5) * 0.35) * smoothstep(0.0, 0.4, snowK + nA * 0.4 - 0.2);
+          cov = max(cov, 0.78 * snowK * smoothstep(200.0, 420.0, dist));
           cov *= smoothstep(0.05, 0.6, wp.y);
           vec3 sc = vec3(0.82, 0.86, 0.93);
-          if (detail > 0.0) sc = mix(sc, textureGrad(tSnowC, uv / 4.0, dFdx(uv) / 4.0, dFdy(uv) / 4.0).rgb * 1.05, detail);
+          if (detail > 0.0) sc = mix(sc, textureGrad(tSnowC, uv / 4.0, dFdx(uv) / 4.0, dFdy(uv) / 4.0).rgb * (0.86 / 0.383), detail); // the scan is a grey card's worth too dark
           alb = mix(alb, sc, cov);
           tn = normalize(mix(tn, vec3(0.0, 0.0, 1.0), cov * 0.6));
           rough = mix(rough, 0.6, cov);

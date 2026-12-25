@@ -41,6 +41,7 @@ export class Environment {
     this.hours = 17.2;
     this.hoursTarget = 17.2;
     this.season = 0; // index into SEASONS
+    this.mix = null;
     this.seasonW = new THREE.Vector4(1, 0, 0, 0);
     this.weather = 'clear';
     this._tint = new THREE.Vector3();
@@ -61,7 +62,12 @@ export class Environment {
     this.update(0, true);
   }
 
-  setSeason(i) { this.season = ((i % 4) + 4) % 4; }
+  setSeason(i) { this.season = ((i % 4) + 4) % 4; this.mix = null; }
+  // between two seasons: the four weights, followed as they are
+  setSeasonMix(m) {
+    this.mix = m;
+    this.season = m.indexOf(Math.max(...m));
+  }
   setWeather(name) { if (WEATHERS[name]) this.weather = name; }
 
   // shortest way round the clock, so 23h -> 1h moves forward
@@ -84,8 +90,8 @@ export class Environment {
     const tw = WEATHERS[this.weather];
     for (const key in tw) this.w[key] = lerp(this.w[key], tw[key], k);
     const ks = snap ? 1 : 1 - Math.exp(-dt * 0.9);
-    const target = [0, 0, 0, 0];
-    target[this.season] = 1;
+    const target = this.mix || [0, 0, 0, 0];
+    if (!this.mix) target[this.season] = 1;
     this.seasonW.set(lerp(this.seasonW.x, target[0], ks), lerp(this.seasonW.y, target[1], ks), lerp(this.seasonW.z, target[2], ks), lerp(this.seasonW.w, target[3], ks));
     U.uSeason.value.copy(this.seasonW);
 
@@ -135,7 +141,7 @@ export class Environment {
     const night = smoothstep(0.02, -0.16, e);
     this.night = night;
     U.uNight.value = night;
-    const moonCol = this._moonCol.set(0.13, 0.17, 0.28).multiplyScalar((1 - w.dark * 0.8) * 1.0);
+    const moonCol = this._moonCol.set(0.2, 0.26, 0.41).multiplyScalar((1 - w.dark * 0.8) * 1.0);
     const dominantSun = e > -0.06;
     // fade the key light through the swap so shadows never jump
     const swap = dominantSun ? smoothstep(-0.06, 0.0, e) : smoothstep(-0.06, -0.14, e);

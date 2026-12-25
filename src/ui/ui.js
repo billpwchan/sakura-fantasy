@@ -5,6 +5,7 @@
 import './ui.css';
 import { PLACES } from '../world/layout.js';
 import { HAIKU, POETS, SEASON_CARDS } from '../journey/haiku.js';
+import { PILLOW } from '../journey/mikuji.js';
 import { STROKES, kanji } from '../journey/joya.js';
 
 const $ = (tag, cls, html) => {
@@ -14,6 +15,13 @@ const $ = (tag, cls, html) => {
   return e;
 };
 const chars = (s, delay0 = 0, step = 0.09) => [...s].map((c, i) => `<span class="ch" style="animation-delay:${(delay0 + i * step).toFixed(2)}s">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
+// A letter that has been written stands as plain text. Its animation, filled forwards, kept it a layer of its own over
+// the whole canvas: fifty of them cost 3 ms a frame for as long as a card was up
+document.addEventListener('animationend', (e) => {
+  if (e.animationName !== 'inkIn') return;
+  Object.assign(e.target.style, { opacity: 1, filter: 'none', transform: 'none' });
+  for (const a of e.target.getAnimations()) a.cancel();
+});
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const BRANCH = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
@@ -24,6 +32,7 @@ const WEATHER_BTN = [['clear', '晴', 'Clear'], ['mist', '霧', 'Mist'], ['rain'
 const CAM_BTN = [['follow', '随', 'Follow'], ['seat', '座', 'Passenger'], ['cinema', '映', 'Cinematic']];
 const REPO = 'https://github.com/billpwchan/sakura-fantasy';
 const SITE = 'sakura.billpwchan.art';
+const LINKS = `<a class="src mask" href="${REPO}" target="_blank" rel="noopener" style="animation-delay:5.6s"><span class="star">☆</span>The river is open source — GitHub</a><a class="src mask" href="https://billpwchan.art/?ref=w-sakura" target="_blank" rel="noopener" style="animation-delay:6.4s">Other worlds</a>`;
 const WORLDS = 'https://billpwchan.art/?ref=w-sakura'; // where the other places like this one are
 
 // washi fibre, drawn once as an SVG noise tile
@@ -50,6 +59,14 @@ export class UI {
     this.app = app;
     this.buildChrome();
     this.bindIdle();
+  }
+
+  // over a film there is nothing to set: only the cards, the slip and the mist
+  bare() {
+    this.scrimR = $('div', 'scrim right');
+    this.hints = $('div', 'hints');
+    this.mist = $('div', 'mist');
+    this.root.append(this.scrimR, this.mist);
   }
 
   // with a mouse, the chrome steps back after a few still seconds and returns on the slightest movement
@@ -237,7 +254,7 @@ export class UI {
     this.root.classList.remove('pre');
     if (this.joya && this.joya.after() < 10) this.stroke(this.joya.count); // later than that, the greeting comes next
     this.wake && this.wake({});
-    if (this.pending) { this.chapter(...this.pending); this.pending = null; }
+    if (this.pending) { this.pending(); this.pending = null; }
     this.hints.classList.add('on');
     setTimeout(() => this.hints.classList.remove('on'), 9000);
   }
@@ -272,21 +289,30 @@ export class UI {
 
   // ------------------------------------------------------------ chapter cards
   chapter(place, idx, season) {
-    if (this.root.classList.contains('pre')) { this.pending = [place, idx, season]; return; }
+    if (this.root.classList.contains('pre')) { this.pending = () => this.chapter(place, idx, season); return; }
     const h = HAIKU[place.id]?.[season];
-    if (!h) return;
-    const poet = POETS[h.by];
+    if (h) this.write({ ...h, name: place.jp, kana: place.kana, num: '第' + NUM[idx] + '景', place: place.en, links: place.id === 'lake' });
+  }
+
+  // the year's voyage: how The Pillow Book opens, a season at a time
+  passage(season) {
+    if (this.root.classList.contains('pre')) { this.pending = () => this.passage(season); return; }
+    this.write({ ...PILLOW[season], num: '枕草子', by: 'shonagon' });
+  }
+
+  write({ name, kana, num, jp, by, place, en, links }) {
+    const poet = POETS[by];
     if (this.card) this.card.remove();
     clearTimeout(this.cardTimer);
     const c = $('div', 'chapter');
     const strokeLen = 1000;
     c.innerHTML = `<div class="col">
       <svg class="stroke" viewBox="0 0 22 1000" preserveAspectRatio="none"><path d="M 11 6 C 13 220 9 520 12 760 C 12.5 860 11 930 11 994" style="stroke-dasharray:${strokeLen};stroke-dashoffset:${strokeLen}"/></svg>
-      <div class="name">${chars(place.jp, 0.35, 0.16)}</div>
-      <div class="kana">${chars(place.kana, 0.9, 0.04)}</div>
-      <div class="num">${chars('第' + NUM[idx] + '景', 0.6, 0.08)}</div>
-      <div class="haiku">${h.jp.map((l, i) => `<div class="line">${chars(l, 1.7 + i * 0.75, 0.07)}</div>`).join('')}<div class="poet"><div class="who">${chars(poet.jp, 4.0, 0.1)}</div><div class="seal" style="animation-delay:4.5s">${poet.seal}</div></div></div></div>
-      <div class="en"><div class="place mask" style="animation-delay:1.2s">${place.en}</div><div class="verse mask" style="animation-delay:3.4s">${h.en.join('<br>')}</div><div class="by mask" style="animation-delay:4.6s">— ${poet.en}</div>${place.id === 'lake' ? `<a class="src mask" href="${REPO}" target="_blank" rel="noopener" style="animation-delay:5.6s"><span class="star">☆</span>The river is open source — GitHub</a><a class="src mask" href="${WORLDS}" target="_blank" rel="noopener" style="animation-delay:6.4s">Other worlds</a>` : ''}</div>`;
+      <div class="name">${chars(name, 0.35, 0.16)}</div>
+      <div class="kana">${chars(kana, 0.9, 0.04)}</div>
+      <div class="num">${chars(num, 0.6, 0.08)}</div>
+      <div class="haiku">${jp.map((l, i) => `<div class="line">${chars(l, 1.7 + i * 0.75, 0.07)}</div>`).join('')}<div class="poet"><div class="who">${chars(poet.jp, 4.0, 0.1)}</div><div class="seal" style="animation-delay:4.5s">${poet.seal}</div></div></div></div>
+      <div class="en"><div class="place mask" style="animation-delay:1.2s">${place}</div><div class="verse mask" style="animation-delay:3.4s">${en.join('<br>')}</div><div class="by mask" style="animation-delay:4.6s">— ${poet.en}</div>${links ? LINKS : ''}</div>`;
     this.root.appendChild(c);
     this.card = c;
     this.scrimR.classList.add('on');
@@ -301,6 +327,63 @@ export class UI {
       this.scrimR.classList.remove('on');
       setTimeout(() => c.remove(), 2300);
     }, 14500);
+  }
+
+  // ------------------------------------------------------------ the poem slip at the end of the year
+  // hangs beside the tree until it is tied; null takes it away, folded lengthwise as slips are
+  slip(poem, n, onTie) {
+    const old = this.slipEl;
+    if (old) {
+      this.slipEl = null;
+      removeEventListener('keydown', this.slipKey, true);
+      old.classList.remove('in');
+      old.classList.add('fold');
+      setTimeout(() => old.remove(), 1500);
+    }
+    if (!poem) return;
+    if (this.card) { this.card.classList.add('out'); this.scrimR.classList.remove('on'); }
+    const poet = POETS[poem.by], c = $('div', 'slip');
+    c.innerHTML = `<div class="sheet"><div class="head"><b>御籤</b><i>${chars('第' + kanji(n + 1) + '番', 0.9, 0.1)}</i></div>
+        <div class="poem">${poem.jp.map((l, i) => `<div class="line">${chars(l, 1.3 + i * 0.7, 0.08)}</div>`).join('')}</div>
+        <div class="poet"><span>${poet.jp}</span><span class="seal">${poet.seal}</span></div></div>
+      <div class="side"><div class="verse">${poem.en.join('<br>')}</div><div class="by">— ${poet.en}</div>
+        <button class="tie"><span class="seal">結ぶ</span><span class="lbl"><b>御籤を結ぶ</b><i>Tie it to the cord</i></span></button></div>`;
+    this.root.appendChild(c);
+    this.slipEl = c;
+    c.querySelector('.tie').addEventListener('click', onTie);
+    this.slipKey = (e) => {
+      if ((e.code !== 'Enter' && e.code !== 'Space') || e.repeat) return;
+      // meant for something else: another button, the notes, the photograph
+      if (this.photoOn || this.about?.classList.contains('on') || this.root.classList.contains('hidden')) return;
+      if (e.target.closest?.('button, a, input') && !c.contains(e.target)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      onTie();
+    };
+    addEventListener('keydown', this.slipKey, true);
+    requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('in')));
+  }
+
+  // while the slip is drawn and tied, the scroll and the dock keep out of the picture
+  rite(on) { this.root.classList.toggle('rite', on); }
+
+  // a cut under a breath of mist
+  async cut(change) {
+    this.mist.classList.add('on');
+    await wait(420);
+    change();
+    await wait(120);
+    this.mist.classList.remove('on');
+  }
+
+  // spring again: which slip this was, when others hang beside it, and the ways out
+  spring(nth) {
+    const c = $('div', 'spring');
+    c.innerHTML = `<div class="big">${chars('また春', 0.2, 0.3)}</div><div class="verse mask">and it is spring again</div>
+      ${nth ? `<div class="nth mask">${kanji(nth)}番目の結び　<i>yours is slip no. ${nth} on the cords</i></div>` : ''}<div class="links">${LINKS}</div>`;
+    this.root.appendChild(c);
+    requestAnimationFrame(() => c.classList.add('in'));
+    setTimeout(() => { c.classList.add('out'); setTimeout(() => c.remove(), 2400); }, 15000);
   }
 
   // ------------------------------------------------------------ the page turn between seasons
@@ -432,6 +515,8 @@ export class UI {
     this.veilEl = $('div', 'veil');
     Object.assign(this.veilEl.style, { position: 'fixed', inset: '0', background: '#050407', opacity: '0', transition: 'opacity 0.7s ease', pointerEvents: 'none' });
     R.appendChild(this.veilEl);
+    this.mist = $('div', 'mist');
+    R.appendChild(this.mist);
     this.flash = $('div', 'flash');
     R.appendChild(this.flash);
 
@@ -449,8 +534,8 @@ export class UI {
     this.about = $('div', 'about');
     this.about.innerHTML = `<div class="sheet"><button class="x" aria-label="Close">✕</button>
       <h2>桜幻想<small>Sakura Fantasy</small></h2>
-      <p>A boat journey down one river, through four seasons and a thousand lights — from the morning mist, under the cherry avenue and the vermilion bridge, past the village of the five-storey pagoda and through the bamboo gorge, beneath a thousand gates to the lake of the sacred tree. Each voyage turns the season.</p>
-      <p>Inspired by Meng To’s <a href="https://x.com/MengTo/status/2102760783344189761" target="_blank" rel="noopener">Sakura River Valley</a>. Built from scratch with three.js; the <a href="https://github.com/billpwchan/sakura-fantasy" target="_blank" rel="noopener">source is on GitHub</a>. Haiku by Bashō, Buson, Issa, Shiki, Bonchō, Ryōkan and Chiyo-ni; English versions written for this piece.</p>
+      <p>A boat journey down one river, through four seasons and a thousand lights — from the morning mist, under the cherry avenue and the vermilion bridge, past the village of the five-storey pagoda and through the bamboo gorge, beneath a thousand gates to the lake of the sacred tree. The first voyage takes a year, from a dawn in blossom to a morning in snow, and ends with a poem slip tied beneath the tree; after it, each voyage keeps to one season.</p>
+      <p>Inspired by Meng To’s <a href="https://x.com/MengTo/status/2102760783344189761" target="_blank" rel="noopener">Sakura River Valley</a>. Built from scratch with three.js; the <a href="https://github.com/billpwchan/sakura-fantasy" target="_blank" rel="noopener">source is on GitHub</a>. The year keeps the hours that open Sei Shōnagon’s Pillow Book (c. 1000): spring at dawn, summer by night, autumn in the evening, winter early in the morning. Haiku by Bashō, Buson, Issa, Shiki, Bonchō, Ryōkan, Chiyo-ni and Ransetsu; English versions written for this piece.</p>
       <div class="keys"><b>W / S</b><span>faster, slower</span><b>A / D</b><span>steer</span><b>Drag · Wheel</b><span>look around, come closer</span><b>C</b><span>follow, passenger, cinematic</span><b>Space</b><span>moor or set off</span><b>M</b><span>sound on or off</span><b>P · H</b><span>photograph, hide the interface</span></div>
       <div class="colophon"><p class="credits">Textures and scanned rocks, ferns and logs from <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0). Trees, flowers and grasses rendered from <a href="https://sketchfab.com/ffishAsia-and-floraZia" target="_blank" rel="noopener">ffish.asia / floraZia</a> plant scans (CC0). <a href="https://sketchfab.com/3d-models/komainu-statue-a5d4791ae95d4a9d9becedab6d2c7fc2" target="_blank" rel="noopener">Komainu Statue</a> by <a href="https://sketchfab.com/Z-gon" target="_blank" rel="noopener">Zgon</a> and <a href="https://sketchfab.com/3d-models/jizo-statue-in-kyoto-mtsu-animation-08f07b04c4384f8fa9b75e8203d9f26f" target="_blank" rel="noopener">Jizo statue in Kyoto</a> by <a href="https://sketchfab.com/fusion" target="_blank" rel="noopener">MTSU Animation Virtual Production</a>, from Sketchfab under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, simplified and regraded. Temple bells by Echograin (Zōjō-ji) and LG (Raigō-in, Ōhara), keisu by milivolt, fūrin by Taira Komori and sutra chant by calebjay, from <a href="https://freesound.org" target="_blank" rel="noopener">Freesound</a> under CC BY 4.0; bell crickets by Cory, Wikimedia Commons, CC BY 2.1 JP. Koto from the <a href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener">VCSL</a> Đàn tranh; shō, shakuhachi, Kyoto gardens and field recordings CC0 or public domain. <a href="https://github.com/billpwchan/sakura-fantasy/blob/main/CREDITS.md" target="_blank" rel="noopener">All sources</a>.</p><div class="seal">桜幻</div></div></div>`;
     this.about.addEventListener('click', (e) => { if (e.target === this.about || e.target.classList.contains('x')) this.about.classList.remove('on'); });

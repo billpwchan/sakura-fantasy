@@ -37,7 +37,17 @@ You sit in a *tomabune*, a reed-roofed river boat, while a boatman sculls you do
 - a tunnel of a thousand torii;
 - a lake where a torii stands in the water.
 
-Then the season turns and the journey begins again.
+The first voyage takes a year, in about seven minutes. Its light follows the opening of *The Pillow Book*: spring at
+dawn, summer by night, autumn at dusk, winter in the early morning. The seasons change as the boat goes under the drum
+bridge, through the gorge and beneath the gates. On the lake, in the snow, you draw a poem slip and tie it under the
+sacred tree. The tree flowers outward from the knot, and it is spring again. After that each voyage keeps to one season.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/year-slip.jpg" alt="A poem slip drawn before the bare sacred tree, in the snow"><br><b>御籤</b> &nbsp;The poem slip<br><sub>A haiku, and no verdict on your luck. Tie it to the cord.</sub></td>
+<td width="50%"><img src="docs/media/year-spring.jpg" alt="The sacred tree in flower as the sun comes up over the lake"><br><b>また春</b> &nbsp;Spring again<br><sub>The first sun, as the boat sets off once more.</sub></td>
+</tr>
+</table>
 
 Every tree, flower and blade of grass is drawn from photogrammetry scans of real Japanese plants. The light follows
 the sun through the day, and the weather changes. The music is composed as you travel, for koto, shakuhachi and shō,
@@ -74,6 +84,9 @@ the boughs.</sub></p>
 
 Each place opens with a classical haiku chosen for it and for the season.
 
+On a phone the voyage opens as a film of the same year, which starts at once and ends with the same slip to tie. `?live`
+sails the river itself there too.
+
 Thirteen of these scenes are free to download as **[4K wallpapers](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-4k)** (3840×2160, straight from the renderer), plus a **[winter set](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-winter)** of ten more and **[eleven from the season films](https://github.com/billpwchan/sakura-fantasy/releases/tag/wallpapers-seasons)**, two of them the same shot a season apart.
 
 ### As a live wallpaper
@@ -88,6 +101,15 @@ minute and a half and draws 30 frames a second.
 - **Windows:** in [Lively Wallpaper](https://github.com/rocksdanister/lively) (free, open source), add a wallpaper and give it the address.
 - **Mac:** in [Plash](https://sindresorhus.com/plash) (free), add the address as a website.
 - `&south` turns the seasons round for the southern hemisphere. `&s=0` to `3` holds a season, `&h=17.5` an hour, `&w=snow` the weather.
+
+### Things to find
+
+- Touch the water and a ring runs out across it, and the petals make way. Touch a tree and it lets go of its blossom,
+  its leaves or its snow. The bell in the village can be rung.
+- On summer nights lanterns are set on the river past the village, the fireworks go up behind the hill, and somebody's
+  shadow crosses the lit paper of a window.
+- In winter an old man in a straw cape is fishing alone, as in Liu Zongyuan's poem.
+- The slips tied beside yours are real. Each is one somebody tied at the end of their own year.
 
 ## What's inside
 
@@ -116,7 +138,7 @@ the shore and petals rest on the surface.
   furisode, brocade obi and a red wagasa.
 - He sculls with two-bone IK, his hands on the *ro* through every stroke.
 
-**Night.** Lit windows, foxfire wisps and lanterns floating on the lake. Sky lanterns rise from the island.
+**Night.** Lit windows, lanterns set on the water, foxfire. Sky lanterns rise from the island.
 
 **Sound.**
 
@@ -136,6 +158,7 @@ hold their budget. The quick tier draws the first frame, and full-detail assets 
 |---|---|
 | <kbd>W</kbd> <kbd>S</kbd> / <kbd>↑</kbd> <kbd>↓</kbd> | faster, slower |
 | <kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> | steer within the channel |
+| click · tap | touch the water, a tree, the bell |
 | drag · wheel | look around · zoom |
 | <kbd>C</kbd> | camera: follow → seat → cinematic |
 | <kbd>Space</kbd> | stop and drift / row on |
@@ -168,6 +191,7 @@ Any scene can be opened straight from the URL, skipping the opening:
 | `mode` | camera: `follow` `seat` `cinema` | `mode=seat` |
 | `cam`, `look` | a fixed camera position and target, `x,y,z` | `cam=4,3,-690&look=0,6,-720` |
 | `tier` | `hi` streams the full-detail assets, `lo` keeps the quick tier | `tier=lo` |
+| `year` | with `year=1`, the voyage of a year, from any `z` | `year=1&z=-842` |
 | `intro` | play the opening anyway | `intro` |
 
 For example, [autumn dusk at the bridge](https://sakura.billpwchan.art/?z=-660&s=2&h=17.2) or

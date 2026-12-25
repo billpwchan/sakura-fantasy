@@ -206,7 +206,7 @@ export function createSky() {
           // a veil of fibres, mackerel ripples only where the veil thickens
           float veil = smoothstep(0.45, 0.85, texture2D(tCloud, vec2(ph.x * 0.22 + ph.y * 0.08, ph.y * 0.5) + 0.2).a);
           float ripples = smoothstep(0.5, 0.9, texture2D(tCloud, ph * vec2(2.6, 1.3)).b) * smoothstep(0.55, 0.8, veil);
-          float high = (veil * 0.45 + ripples * 0.3) * smoothstep(0.3, 0.6, texture2D(tCloud, ph * 0.12 + 0.7).r) * (1.0 - cover * 0.8) * fade;
+          float high = (veil * 0.45 + ripples * 0.12) * smoothstep(0.3, 0.6, texture2D(tCloud, ph * 0.12 + 0.7).r) * (1.0 - cover * 0.8) * fade;
           vec3 hcol = mix(ambTop * 1.15, sunLit * 1.1, 0.55 + 0.45 * smoothstep(-0.2, 0.9, sd)) + uFogSun * pow(max(sd, 0.0), 10.0) * 0.8 * uSunVis;
           hcol *= night > 0.5 ? 0.15 : 1.0;
           col = mix(col, hcol, clamp(high, 0.0, 0.7) * (1.0 - d1));

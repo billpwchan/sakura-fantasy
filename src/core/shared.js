@@ -46,6 +46,8 @@ export const U = {
   uLampCol: { value: Array.from({ length: MAX_LAMPS }, () => v3()) },
   uBoat: { value: v4(0, 0, 0, 0) }, // x, z, heading, speed
   uSpirit: { value: 0 }, // night fantasy layer intensity
+  uJolt: { value: v4(0, -99999, -1e3, 0) }, // the tree that was touched: x, z, when, how hard
+  uTouch: { value: Array.from({ length: 6 }, () => v4(0, -99999, -1e3, 0)) }, // where the water was touched: x, z, when, how hard
   uLampOn: { value: 0 }, // lanterns and windows lit, dusk to dawn
   // the view camera's position, for distance effects that must agree between the view and the shadow pass (where
   // cameraPosition is the light's)
@@ -83,7 +85,7 @@ float sfPetals(vec2 p, float dens, float px){
 export const UNIFORMS_GLSL = /* glsl */ `
 uniform float uTime, uMist, uSnow, uWet, uRain, uNight, uFlash, uSpirit, uLampOn;
 uniform vec3 uSunDir, uTrueSun, uMoonDir, uSunCol, uFogSun, uFogAway, uFlashDir, uSkyZen, uSkyHor, uAmbUp, uAmbDown, uViewPos, uFwCol, uFwDir;
-uniform vec4 uFogParams, uWind, uSeason, uBoat;
+uniform vec4 uFogParams, uWind, uSeason, uBoat, uJolt;
 uniform vec4 uLampPos[${MAX_LAMPS}];
 uniform vec3 uLampCol[${MAX_LAMPS}];
 `;
@@ -162,7 +164,10 @@ vec3 sfWindOffset(vec3 wpRoot, float h, float stiff){
   float s = uWind.z * (0.6 + gust) * stiff;
   float bend = h * h * 0.02;
   float flutter = sin(uTime * 2.7 + wpRoot.x * 0.7 + wpRoot.z * 0.9) * 0.25 + sin(uTime * 4.9 + wpRoot.z * 1.3) * 0.12;
-  return vec3(wd.x, 0.0, wd.y) * bend * s * (1.0 + flutter) + vec3(0.0, -bend * s * 0.15, 0.0);
+  vec3 o = vec3(wd.x, 0.0, wd.y) * bend * s * (1.0 + flutter) + vec3(0.0, -bend * s * 0.15, 0.0);
+  float since = uTime - uJolt.z;
+  if (since < 3.0 && distance(wpRoot.xz, uJolt.xy) < 0.7) o += vec3(0.8, 0.0, 0.6) * uJolt.w * h * 0.035 * exp(-since * 2.1) * sin(since * 15.0 + h * 0.9);
+  return o;
 }
 `;
 

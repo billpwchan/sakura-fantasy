@@ -447,6 +447,7 @@ function striker(mats) {
   return group;
 }
 
+const shoji = []; // the lit panels toward the river, for the shadows of the people behind them
 function village(kit, lamps) {
   for (const h of SITES.houses) {
     const R = rng(h.seed);
@@ -468,6 +469,10 @@ function village(kit, lamps) {
     for (let i = 0; i < 3; i++) {
       const x = -w / 2 + ((i + 0.5) / 3) * w;
       kit.box('paint', x, 0.1 + 1.25, d / 2 + 0.04, w / 3 - 0.5, 1.6, 0.03, C.shoji, { glow: lit * R.range(0.7, 1) });
+      if (lit > 0.3) {
+        const c = Math.cos(h.rot), s = Math.sin(h.rot), dz = d / 2 + 0.058;
+        shoji.push({ x: h.x + c * x + s * dz, y: h.y + 1.35, z: h.z - s * x + c * dz, rot: h.rot, w: w / 3 - 0.5, h: 1.6, lit });
+      }
       for (let k = -1; k <= 1; k++) kit.box('wood', x + k * (w / 3 - 0.5) / 3, 0.1 + 1.25, d / 2 + 0.06, 0.04, 1.6, 0.03, C.woodDark);
       for (let k = 0; k < 4; k++) kit.box('wood', x, 0.1 + 0.55 + k * 0.45, d / 2 + 0.06, w / 3 - 0.5, 0.035, 0.03, C.woodDark);
     }
@@ -705,6 +710,7 @@ export function createArchitecture(tex) {
   group.add(group.userData.striker);
   for (const l of lamps) l.c = [1.0 * l.k * 2.2, 0.5 * l.k * 2.2, 0.18 * l.k * 2.2];
   group.userData.lamps = lamps;
+  group.userData.shoji = shoji;
   return group;
 }
 

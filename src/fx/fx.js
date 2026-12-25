@@ -49,7 +49,7 @@ function fallers() {
   const uniforms = {
     ...U,
     uCam: { value: new THREE.Vector3() },
-    uPetal: { value: 0 }, uLeaf: { value: 0 }, uSnowFall: { value: 0 }, uRainFall: { value: 0 }, uGlow: { value: 0 },
+    uPetal: { value: 0 }, uLeaf: { value: 0 }, uSnowFall: { value: 0 }, uRainFall: { value: 0 }, uGlow: { value: 0 }, uStorm: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -59,7 +59,7 @@ function fallers() {
     vertexShader: /* glsl */ `
       ${HEAD}
       attribute vec4 aSeed;
-      uniform vec3 uCam; uniform float uPetal, uLeaf, uSnowFall, uRainFall;
+      uniform vec3 uCam; uniform float uPetal, uLeaf, uSnowFall, uRainFall, uStorm;
       varying vec2 vUv; varying vec3 vWP; varying float vKind, vAlpha, vShade; varying vec3 vN;
       mat3 rotAxis(vec3 a, float t){ float c = cos(t), s = sin(t), C = 1.0 - c;
         return mat3(c + a.x*a.x*C, a.y*a.x*C + a.z*s, a.z*a.x*C - a.y*s, a.x*a.y*C - a.z*s, c + a.y*a.y*C, a.z*a.y*C + a.x*s, a.x*a.z*C + a.y*s, a.y*a.z*C - a.x*s, c + a.z*a.z*C); }
@@ -69,16 +69,23 @@ function fallers() {
         float kind = id < 0.3 ? (uPetal >= uLeaf ? 0.0 : 1.0) : id < 0.62 ? 2.0 : 3.0;
         float k = kind < 1.5 ? max(uPetal, uLeaf) : kind < 2.5 ? uSnowFall : uRainFall;
         float slot = kind < 1.5 ? id / 0.3 : kind < 2.5 ? (id - 0.3) / 0.32 : (id - 0.62) / 0.38;
+        // hanafubuki: the avenue lets go of everything, and what the snow and the rain leave idle falls as petals too
+        bool storm = kind > 1.5 && uSnowFall < 0.01 && uRainFall < 0.01 && (id - 0.3) / 0.7 < uStorm;
+        if (storm) { kind = 0.0; slot = 0.0; k = 1.0; }
         vKind = kind;
         if (slot > k) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         vec3 box = kind < 1.5 ? vec3(70.0, 26.0, 70.0) : kind < 2.5 ? vec3(60.0, 30.0, 60.0) : vec3(40.0, 22.0, 40.0);
+        // (close about the boat, which is ahead of the camera)
+        vec3 ahead = storm ? -vec3(viewMatrix[0][2], 0.0, viewMatrix[2][2]) * 13.0 : vec3(0.0);
+        if (storm) box = vec3(36.0, 15.0, 36.0);
         vec3 wind = vec3(uWind.x, 0.0, uWind.y) * (0.4 + uWind.z * 2.4);
+        if (storm) wind *= 1.9 + aSeed.w;
         float fall = kind < 1.5 ? 0.75 + aSeed.w * 0.5 : kind < 2.5 ? 1.0 + aSeed.w * 0.6 : 9.0 + aSeed.w * 3.0;
         vec3 vel = wind * (kind > 2.5 ? 0.35 : 1.0) + vec3(0.0, -fall, 0.0);
         vec3 p = aSeed.xyz * box + vel * uTime;
         // flutter
         if (kind < 2.5) p += vec3(sin(uTime * 1.3 + aSeed.x * 40.0), sin(uTime * 0.9 + aSeed.y * 30.0) * 0.4, cos(uTime * 1.1 + aSeed.z * 50.0)) * (kind < 1.5 ? 0.9 : 0.35);
-        vec3 c0 = uCam + vec3(0.0, box.y * 0.3, 0.0);
+        vec3 c0 = uCam + ahead + vec3(0.0, box.y * 0.3, 0.0);
         p = mod(p - c0 + box * 0.5, box) - box * 0.5 + c0;
         vec3 rel = (p - c0) / (box * 0.5);
         float edge = 1.0 - smoothstep(0.75, 1.0, max(abs(rel.x), max(abs(rel.y), abs(rel.z))));
@@ -90,7 +97,7 @@ function fallers() {
           // tumbling petal or leaf
           vec3 axis = normalize(aSeed.zxy - 0.5 + 0.001);
           mat3 r = rotAxis(axis, uTime * (1.2 + aSeed.w * 2.0) + aSeed.x * 20.0);
-          float s = kind < 0.5 ? 0.075 : 0.13;
+          float s = storm ? 0.05 + 0.025 * aSeed.w : kind < 0.5 ? 0.075 : 0.13;
           wp = p + r * vec3(corner.x * s, corner.y * s * (kind < 0.5 ? 0.8 : 1.0), 0.0);
           vN = r * vec3(0.0, 0.0, 1.0);
         } else if (kind < 2.5) {
@@ -122,10 +129,10 @@ function fallers() {
         vec3 lit = uAmbUp * 1.1 + uSunCol * 0.22 * (0.45 + 0.55 * abs(dot(normalize(vN), uSunDir)));
         if (vKind < 0.5) {
           // a sakura petal: an oval with a notch at the tip
-          float d = length(q * vec2(1.25, 1.0));
+          float d = length(q * vec2(1.55, 1.0));
           float notch = smoothstep(0.18, 0.0, length(q - vec2(0.0, 0.95)));
           a = smoothstep(1.0, 0.85, d) * (1.0 - notch);
-          col = mix(vec3(1.0, 0.78, 0.82), vec3(0.95, 0.55, 0.65), smoothstep(0.2, -0.9, q.y)) * lit;
+          col = mix(vec3(0.92, 0.66, 0.72), vec3(0.84, 0.42, 0.53), smoothstep(0.2, -0.9, q.y)) * lit;
           // shed by the sacred tree at night, they carry its glow
           col = mix(col, vec3(1.0, 0.5, 0.72) * (0.55 + 0.45 * smoothstep(-0.9, 0.6, q.y)), uGlow);
         } else if (vKind < 1.5) {
@@ -220,12 +227,21 @@ function fireflies() {
       float d = distance(p, cameraPosition);
       I = uK * blink * smoothstep(180.0, 50.0, d) * smoothstep(1.5, 4.0, d) * step(aB.x, uK * 1.2);
       size = 0.55;
+      // a hand near them: those around it light together and lift away
+      for (int i = 0; i < 6; i++) {
+        float age = uTime - uTouch[i].z;
+        if (age < 0.0 || age > 6.0) continue;
+        vec2 q = p.xz - uTouch[i].xy;
+        float w = exp(-dot(q, q) / 40.0) * smoothstep(0.0, 0.35, age) * smoothstep(6.0, 2.0, age);
+        I = max(I, uK * w * smoothstep(1.5, 4.0, d) * (0.7 + 0.3 * sin(uTime * 5.0 + aB.y * 40.0)));
+        p.y += w * age * 0.5;
+      }
   `;
   const colour = /* glsl */ `
         float r = length(q);
         col = vec3(0.65, 1.0, 0.32) * (exp(-r * r * 60.0) * 6.0 + exp(-r * r * 6.0) * 0.5);
   `;
-  const head = { vertexHead: 'uniform float uK;' };
+  const head = { vertexHead: 'uniform float uK; uniform vec4 uTouch[6];' };
   const mat = glowMat(uniforms, body, colour, head);
   return { mesh: fxMesh(geo, mat, 'fireflies', true), uniforms: mat.uniforms };
 }
@@ -267,33 +283,6 @@ function wisps() {
   return { mesh: fxMesh(geo, mat, 'wisps', true) };
 }
 
-function floatingLanterns() {
-  // toro nagashi: lanterns set on the lake, carried round the island by a slow current
-  const N = 150;
-  const R = rng(33);
-  const geo = quadGeo(N, [
-    ['aA', 4, (a, o, i) => { const RR = rng(1000 + i); a[o] = RR.range(46, 150); a[o + 1] = RR.next() * Math.PI * 2; a[o + 2] = RR.next(); a[o + 3] = 0; }],
-    ['aB', 4, (a, o) => { a[o] = R.next(); a[o + 1] = R.next(); a[o + 2] = 0; a[o + 3] = 0; }],
-  ]);
-  const mat = glowMat({}, /* glsl */ `
-      float r = aA.x;
-      float ang = aA.y + uTime * (1.4 / r) * (0.7 + aA.z * 0.6);
-      vec3 c = vec3(${ISLAND.x.toFixed(1)}, 0.0, ${ISLAND.z.toFixed(1)});
-      p = c + vec3(cos(ang) * r, 0.0, sin(ang) * r);
-      p.y = 0.22 + sin(uTime * 1.3 + aA.z * 20.0) * 0.03;
-      float d = distance(p, cameraPosition);
-      I = uSpirit * smoothstep(0.45, 0.8, uSpirit) * smoothstep(420.0, 80.0, d);
-      size = 0.5;
-  `, /* glsl */ `
-        // the paper box glowing from within, brighter at the base
-        vec2 a = abs(q);
-        float box = smoothstep(0.62, 0.55, a.x) * smoothstep(0.75, 0.68, a.y);
-        float glow = exp(-dot(q, q) * 2.2);
-        col = vec3(1.0, 0.55, 0.2) * (box * (1.6 + 1.6 * smoothstep(0.7, -0.6, q.y)) + glow * 0.35);
-  `);
-  return { mesh: fxMesh(geo, mat, 'floating-lanterns', true) };
-}
-
 function skyLanterns() {
   const N = 220;
   const R = rng(44);
@@ -321,6 +310,91 @@ function skyLanterns() {
         col = vec3(1.0, 0.5, 0.17) * (body * (1.0 + 1.8 * smoothstep(0.8, -0.8, q.y)) + flame * 4.0 + halo * 0.4);
   `, { vertexHead: 'uniform float uStart;' });
   return { mesh: fxMesh(geo, mat, 'sky-lanterns', true), uniforms: mat.uniforms };
+}
+
+// ------------------------------------------------------------------ what a touched tree lets fall
+
+const SHAKES = 4, PER_SHAKE = 260;
+function shaken() {
+  const R = rng(313);
+  const geo = quadGeo(SHAKES * PER_SHAKE, [
+    ['aA', 4, (a, o, i) => {
+      const u = R.range(-1, 1), t = R.next() * Math.PI * 2, s = Math.sqrt(1 - u * u), r = Math.cbrt(R.next());
+      a[o] = Math.cos(t) * s * r; a[o + 1] = u * r; a[o + 2] = Math.sin(t) * s * r; a[o + 3] = Math.floor(i / PER_SHAKE);
+    }],
+    ['aB', 4, (a, o) => { a[o] = R.next(); a[o + 1] = R.next(); a[o + 2] = R.next(); a[o + 3] = R.next(); }],
+  ]);
+  const uniforms = {
+    ...U,
+    uShake: { value: Array.from({ length: SHAKES }, () => new THREE.Vector4(0, -999, 0, 1)) }, // centre, radius
+    uShakeK: { value: Array.from({ length: SHAKES }, () => new THREE.Vector4(-1e3, 0, 0, 0)) }, // when, what (0 petals, 1 leaves, 2 snow, 3 green leaves), how many
+  };
+  const mat = new THREE.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      ${HEAD}
+      attribute vec4 aA; attribute vec4 aB;
+      uniform vec4 uShake[${SHAKES}]; uniform vec4 uShakeK[${SHAKES}];
+      varying vec2 vUv; varying vec3 vWP; varying vec3 vN; varying float vKind, vA, vH;
+      void main(){
+        int i = int(aA.w + 0.5);
+        vec4 S = uShake[i], K = uShakeK[i];
+        float age = uTime - K.x - aB.x * (K.y > 1.5 && K.y < 2.5 ? 0.35 : 1.1);
+        vKind = K.y; vH = aB.w;
+        if (age < 0.0 || age > 8.0 || aB.z > K.z) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        bool snow = K.y > 1.5 && K.y < 2.5;
+        float vt = snow ? 4.2 + aB.y * 1.5 : 1.1 + aB.y * 0.8;
+        float fall = vt * (age - (1.0 - exp(-age * (snow ? 1.6 : 2.6))) / (snow ? 1.6 : 2.6));
+        vec3 p = S.xyz + aA.xyz * S.w * (1.0 + 0.25 * age / (1.0 + age));
+        p.y -= fall;
+        p += vec3(uWind.x, 0.0, uWind.y) * uWind.z * age * (snow ? 0.35 : 1.1);
+        if (!snow) p += vec3(sin(age * 2.6 + aB.x * 40.0), 0.35 * sin(age * 3.4 + aB.y * 30.0), cos(age * 2.2 + aB.w * 50.0)) * 0.32 * smoothstep(0.0, 1.0, age);
+        // what reaches the water lies on it
+        float lay = smoothstep(0.12, 0.03, p.y);
+        p.y = max(p.y, 0.035);
+        float a1 = uTime * (1.5 + aB.w * 2.5) * (1.0 - lay) + aB.x * 20.0, a2 = aB.y * 6.28;
+        vec3 n = normalize(mix(vec3(sin(a1) * cos(a2), cos(a1), sin(a1) * sin(a2)), vec3(0.0, 1.0, 0.0), lay));
+        vec3 tx = normalize(cross(n, vec3(0.31, 0.2, 0.93))), ty = cross(n, tx);
+        if (snow) { tx = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); ty = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); }
+        float s = snow ? mix(0.05, 0.34, aB.w * aB.w * aB.w) * (1.0 + age * 0.35) : K.y < 0.5 ? 0.075 : 0.13;
+        s *= clamp(distance(p, cameraPosition) / 18.0, 1.0, 2.0); // across the river they would be specks
+        vA = smoothstep(8.0, 5.5, age) * smoothstep(0.0, 0.12, age) * smoothstep(0.7, 2.0, distance(p, cameraPosition)) * (snow ? mix(0.9, 0.35, aB.w) * smoothstep(3.2, 1.0, age) : 1.0);
+        vN = n;
+        vWP = p + (tx * position.x + ty * position.y) * s;
+        vUv = position.xy + 0.5;
+        gl_Position = projectionMatrix * viewMatrix * vec4(vWP, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      ${HEAD}
+      varying vec2 vUv; varying vec3 vWP; varying vec3 vN; varying float vKind, vA, vH;
+      void main(){
+        vec2 q = vUv * 2.0 - 1.0;
+        vec3 col; float a;
+        vec3 lit = uAmbUp * 1.1 + uSunCol * 0.22 * (0.45 + 0.55 * abs(dot(normalize(vN), uSunDir)));
+        if (vKind < 0.5) {
+          a = smoothstep(1.0, 0.85, length(q * vec2(1.25, 1.0))) * (1.0 - smoothstep(0.18, 0.0, length(q - vec2(0.0, 0.95))));
+          col = mix(vec3(0.92, 0.66, 0.72), vec3(0.84, 0.42, 0.53), smoothstep(0.2, -0.9, q.y)) * lit;
+        } else if (vKind > 1.5 && vKind < 2.5) {
+          a = exp(-dot(q, q) * 3.2) - 0.04;
+          col = vec3(0.9, 0.94, 1.0) * (uAmbUp * 1.35 + uSunCol * 0.14);
+        } else {
+          float r = length(q), ang = atan(q.x, q.y);
+          float lobes = vKind < 1.5 ? 0.62 + 0.3 * pow(abs(cos(ang * 2.5)), 0.6) : 0.9 / (1.0 + 2.4 * abs(sin(ang)));
+          a = smoothstep(lobes, lobes - 0.08, r);
+          col = (vKind < 1.5 ? mix(vec3(0.7, 0.07, 0.02), vec3(0.85, 0.42, 0.04), step(0.55, vH)) : mix(vec3(0.12, 0.3, 0.05), vec3(0.24, 0.42, 0.08), vH)) * lit;
+        }
+        a *= vA;
+        if (a < 0.02) discard;
+        gl_FragColor = vec4(sfAtmos(col, vWP), a);
+      }`,
+  });
+  let next = 0;
+  const shake = (t, c, r, kind, much) => {
+    uniforms.uShake.value[next].set(c.x, c.y, c.z, r);
+    uniforms.uShakeK.value[next].set(t, kind, much, 0);
+    next = (next + 1) % SHAKES;
+  };
+  return { mesh: fxMesh(geo, mat, 'shaken'), shake };
 }
 
 // ------------------------------------------------------------------ hanabi
@@ -429,11 +503,12 @@ function birds() {
       const k = i % PER_FLOCK;
       a[o] = R.range(-7, 7); a[o + 1] = R.range(-2, 2); a[o + 2] = R.range(-6, 6) - k * 0.25; a[o + 3] = Math.floor(i / PER_FLOCK);
     }],
-    ['aB', 4, (a, o) => { a[o] = R.next(); a[o + 1] = R.range(0.8, 1.15); a[o + 2] = R.next(); a[o + 3] = 0; }],
+    ['aB', 4, (a, o, i) => { a[o] = R.next(); a[o + 1] = R.range(0.8, 1.15); a[o + 2] = R.next(); a[o + 3] = i % PER_FLOCK; }],
   ]);
   const uniforms = {
     uFlock: { value: Array.from({ length: FLOCKS }, () => new THREE.Vector4(0, -999, 0, 0)) },
     uFlockDir: { value: Array.from({ length: FLOCKS }, () => new THREE.Vector4(1, 0, 0, 0)) },
+    uDusk: { value: 0 }, // autumn evenings: crows going to roost by threes and fours and twos and threes, and a line of geese
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: { ...U, ...uniforms },
@@ -442,7 +517,7 @@ function birds() {
     vertexShader: /* glsl */ `
       ${HEAD}
       attribute vec4 aA; attribute vec4 aB;
-      uniform vec4 uFlock[${FLOCKS}]; uniform vec4 uFlockDir[${FLOCKS}];
+      uniform vec4 uFlock[${FLOCKS}]; uniform vec4 uFlockDir[${FLOCKS}]; uniform float uDusk;
       varying vec2 vUv; varying vec3 vWP; varying float vI; varying float vFlap;
       void main(){
         int f = int(aA.w + 0.5);
@@ -450,7 +525,14 @@ function birds() {
         vec3 fwd = normalize(vec3(D.x, 0.0, D.y)), side = vec3(-fwd.z, 0.0, fwd.x);
         float t = uTime;
         vec3 sway = vec3(sin(t * 0.5 + aB.x * 30.0), sin(t * 0.8 + aB.x * 17.0) * 0.4, cos(t * 0.45 + aB.x * 23.0)) * 1.6;
-        vec3 p = F.xyz + side * aA.x + vec3(0.0, aA.y, 0.0) + fwd * aA.z + sway;
+        vec3 off = aA.xyz;
+        float grow = 1.0;
+        if (uDusk > 0.5) {
+          float k = aB.w;
+          if (f == 2) { off = vec3(k * 1.7 - 12.0, 9.0 + sin(k * 0.9) * 0.3, -k * 1.5); sway *= 0.12; grow = 0.9; }
+          else { if (k > (f == 0 ? 3.5 : 2.5)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } off *= vec3(0.55, 0.8, 0.8); grow = 1.35; }
+        }
+        vec3 p = F.xyz + side * off.x + vec3(0.0, off.y, 0.0) + fwd * off.z + sway;
         // flap in bursts, then glide with the wings held a little up
         float glide = smoothstep(0.2, 0.7, sin(t * 0.37 + aB.x * 9.0) * 0.5 + 0.5);
         vFlap = mix(sin(t * (7.5 + aB.z * 2.0) + aB.x * 40.0), 0.25, glide);
@@ -458,7 +540,7 @@ function birds() {
         vec3 cr = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
         vec3 cu = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
         // a kite-sized bird, never allowed to shrink below a few pixels where it would break into specks
-        float size = max(1.5 * aB.y, distance(p, cameraPosition) * 0.004);
+        float size = max(1.5 * aB.y * grow, distance(p, cameraPosition) * 0.004);
         vUv = position.xy + 0.5;
         vWP = p;
         if (vI < 0.002) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
@@ -487,23 +569,37 @@ function birds() {
   const R2 = rng(4242);
   const fl = Array.from({ length: FLOCKS }, (_, i) => ({ t0: -1, end: i * 9, start: new THREE.Vector3(), dir: new THREE.Vector3(), speed: 10 }));
   const fwd = new THREE.Vector3();
-  function update(t, camera, dayK) {
+  const right = new THREE.Vector3(), vel = new THREE.Vector3(), was = new THREE.Vector3(), step = new THREE.Vector3();
+  let evening = false, wasT = 0;
+  function update(t, camera, dayK, dusk) {
+    // how the camera is travelling; a jump from place to place is not travel
+    const dt = t - wasT;
+    if (dt > 0) {
+      step.copy(camera.position).sub(was).setY(0).divideScalar(dt);
+      if (step.lengthSq() < 900) vel.lerp(step, 1 - Math.exp(-dt * 1.5)); else fl.forEach((F, i) => { F.end = Math.min(F.end, t + 1 + i * 6); });
+      was.copy(camera.position); wasT = t;
+    }
+    uniforms.uDusk.value = dusk;
+    // when the evening comes, the day's flocks are done and the crows start home, a few at a time
+    if (dusk > 0.5 !== evening) { evening = !evening; if (evening) fl.forEach((F, i) => { F.end = Math.min(F.end, t + 1 + i * 5); }); }
     camera.getWorldDirection(fwd);
     fwd.y = 0;
     fwd.normalize();
     for (let i = 0; i < FLOCKS; i++) {
       const F = fl[i];
       if (t > F.end) {
-        // enter from one side, ahead of the camera, and cross the view
+        // enter from one side and cross the view: the camera is sailing after them, so they keep its pace ahead and
+        // meet the middle of the picture halfway through their flight
         const side = R2.next() < 0.5 ? -1 : 1;
-        const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
-        const ahead = R2.range(50, 130);
-        F.start.copy(camera.position).addScaledVector(fwd, ahead).addScaledVector(right, -side * R2.range(45, 100));
-        F.start.y = camera.position.y + R2.range(14, 40);
-        F.dir.copy(right).multiplyScalar(side).addScaledVector(fwd, R2.range(-0.35, 0.25)).normalize();
-        F.speed = R2.range(8, 12);
+        right.set(-fwd.z, 0, fwd.x);
+        const ahead = R2.range(65, 125);
+        F.speed = R2.range(9, 12);
+        const meet = 110 / F.speed, pace = clamp(vel.dot(fwd) / F.speed, -0.75, 0.75);
+        F.dir.copy(right).multiplyScalar(side * Math.sqrt(1 - pace * pace)).addScaledVector(fwd, pace + R2.range(-0.12, 0.12)).normalize();
+        F.start.copy(camera.position).addScaledVector(vel, meet).addScaledVector(fwd, ahead).addScaledVector(right, ahead * R2.range(-0.15, 0.15)).addScaledVector(F.dir, -110);
+        F.start.y = camera.position.y + ahead * (evening ? R2.range(0.15, 0.22) : R2.range(0.17, 0.33));
         F.t0 = t;
-        F.end = t + 220 / F.speed + R2.range(6, 30);
+        F.end = t + 220 / F.speed + (dusk > 0.5 ? R2.range(1, 7) : R2.range(6, 30));
       }
       const k = t - F.t0;
       const run = 220 / F.speed;
@@ -519,44 +615,57 @@ export function createFX(scene) {
   const fall = fallers();
   const ff = fireflies();
   const wi = wisps();
-  const fl = floatingLanterns();
   const sl = skyLanterns();
   const fw = fireworks();
   const bd = birds();
-  for (const o of [fall, ff, wi, fl, sl, fw, bd]) scene.add(o.mesh);
+  const sh = shaken();
+  for (const o of [fall, ff, wi, sl, fw, bd, sh]) scene.add(o.mesh);
   const R = rng(123);
-  let nextBurst = 0, slot = 0;
+  let nextBurst = 0, slot = 0, lastT = 0, H = rng(77);
+  const view = new THREE.Vector3();
   const stats = { bursts: 0 };
   // each live burst as a light: where its stars are, their colour, and how they burn down (the shader's fade)
   const bursts = Array.from({ length: SLOTS }, () => ({ x: 0, y: 0, z: 0, t0: -1e9, r: 0, g: 0, b: 0, kind: 0, I: 0 }));
   const lit = [];
 
   function update(dt, t, ctx) {
-    const { env, camera, onBurst } = ctx;
+    const { env, camera, onBurst, boat, year, turning } = ctx;
+    lastT = t;
     const sw = U.uSeason.value;
     const cz = camera.position.z;
     // petals thickest along the cherry avenue and by the sacred tree, leaves through the autumn gorge
     const avenue = smoothstep(-160, -260, cz) * smoothstep(-700, -600, cz);
     const island = smoothstep(-2050, -2200, cz);
     fall.uniforms.uCam.value.copy(camera.position);
-    fall.uniforms.uPetal.value = clamp(sw.x * (0.12 + avenue * 0.75 + island * 0.6) + island * 0.35 * U.uSpirit.value, 0, 1);
+    // while spring gives way the avenue lets go of everything at once
+    const letGo = year && sw.y > 0.02 && sw.z < 0.02 && sw.x > 0.02 ? turning : 0;
+    fall.uniforms.uPetal.value = clamp(sw.x * (0.12 + avenue * 0.75 + island * 0.6) + (year ? 0 : island * 0.35 * U.uSpirit.value) + letGo * 0.9, 0, 1);
+    fall.uniforms.uStorm.value = letGo * avenue;
     fall.uniforms.uLeaf.value = sw.z * (0.15 + 0.5 * smoothstep(-800, -1000, cz) * smoothstep(-1700, -1500, cz));
     fall.uniforms.uSnowFall.value = env.w.snow;
     fall.uniforms.uRainFall.value = env.w.rain;
     fall.uniforms.uGlow.value = island * U.uSpirit.value * 0.85;
+    // the fires over the lake and the lanterns in the sky belong to the single-season voyages: the year's winter is quiet
+    wi.mesh.visible = sl.mesh.visible = !year;
     ff.uniforms.uK.value = sw.y * smoothstep(0.35, 0.8, env.night);
-    bd.update(t, camera, (1 - smoothstep(0.25, 0.6, env.night)) * (1 - env.w.rain * 0.9) * (1 - env.w.snow * 0.7) * (1 - sw.w * 0.5));
+    const dusk = sw.z > 0.6 && env.hours > 15.6 && env.hours < 19 ? 1 : 0;
+    bd.update(t, camera, (1 - smoothstep(0.25 + dusk * 0.2, 0.6 + dusk * 0.2, env.night)) * (1 - env.w.rain * 0.9) * (1 - env.w.snow * 0.7) * (1 - sw.w * 0.5), dusk);
 
     // summer nights over the lake: fireworks
-    const lakeView = cz < -1980;
-    if (sw.y > 0.6 && env.night > 0.6 && lakeView && t > nextBurst) {
-      nextBurst = t + R.range(1.6, 4.2);
-      const ang = R.next() * Math.PI * 2;
-      const r = R.range(40, 150);
-      const ox = ISLAND.x + Math.cos(ang) * r, oz = ISLAND.z - 40 + Math.sin(ang) * r * 0.7;
-      const oy = R.range(38, 72);
-      const c = HANABI_COLS[R.int(0, HANABI_COLS.length - 1)];
-      const kind = R.next() < 0.25 ? 1 : R.next() < 0.18 ? 2 : 0;
+    // (in the year's voyage summer night falls on the village, and they go up over the hills behind it)
+    const lakeView = cz < -1980, village = cz < -770 && cz > -1090;
+    if (sw.y > 0.6 && env.night > 0.6 && (lakeView || village) && t > nextBurst) {
+      nextBurst = t + H.range(1.6, 4.2);
+      const ang = H.next() * Math.PI * 2;
+      const r = H.range(40, 150);
+      // an upright picture is too narrow for the place beside the river: there they go up where it is looking
+      let mid = riverAt(boat.z - 200).x + 26, wide = 0.42;
+      if (camera.aspect < 1) { camera.getWorldDirection(view); if (view.z < -0.5) { mid = camera.position.x + (view.x / -view.z) * (camera.position.z - boat.z + 235) - 10; wide = 0.16; } }
+      const ox = village ? mid + Math.cos(ang) * r * wide : ISLAND.x + Math.cos(ang) * r;
+      const oz = village ? boat.z - 235 + Math.sin(ang) * 40 : ISLAND.z - 40 + Math.sin(ang) * r * 0.7;
+      const oy = village ? H.range(74, 118) : H.range(38, 72);
+      const c = HANABI_COLS[H.int(0, HANABI_COLS.length - 1)];
+      const kind = H.next() < 0.25 ? 1 : H.next() < 0.18 ? 2 : 0;
       fw.uniforms.uBurst.value[slot].set(ox, oy, oz, t + 1.6);
       fw.uniforms.uBurstCol.value[slot].set(kind === 1 ? 1.0 : c[0], kind === 1 ? 0.62 : c[1], kind === 1 ? 0.25 : c[2], kind);
       Object.assign(bursts[slot], { x: ox, y: oy, z: oz, t0: t + 1.6, r: kind === 1 ? 1.0 : c[0], g: kind === 1 ? 0.62 : c[1], b: kind === 1 ? 0.25 : c[2], kind });
@@ -595,5 +704,7 @@ export function createFX(scene) {
       BC[i].set(b.r, b.g, b.b, (willow ? 44 : 60) * (1 - Math.exp(-drag * Math.max(age, 0))) / drag);
     }
   }
-  return { update, stats, fw };
+  // the same fires again from here on: the film is shot upright and wide, and its sound recorded, in passes of their own
+  const hanabi = (seed, late = 0) => { H = rng(seed); nextBurst = lastT - late + H.range(0.8, 2); };
+  return { update, stats, fw, shake: sh.shake, hanabi };
 }
