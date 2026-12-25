@@ -101,9 +101,9 @@ The hour is the one on your clock and the season is the one outside: mist over t
 morning, the gates towards dusk, lanterns on the lake at night, snow from December to February. It changes shot every
 minute and a half and draws 30 frames a second.
 
-- **Windows:** in [Lively Wallpaper](https://github.com/rocksdanister/lively) (free, open source), add a wallpaper and give it the address.
-- **Without a network:** `npm install && node wallpaper/build.mjs` packs the valley into one zip. Drop it onto Lively, or unpack it and choose its `index.html` in Wallpaper Engine's editor. Season, hour, weather, sound, 60 frames a second and full 4K are options in both.
+- **Windows, without a network:** [download the package](https://github.com/billpwchan/sakura-fantasy/releases/tag/live-wallpaper) (131 MB). Drop the zip onto [Lively Wallpaper](https://github.com/rocksdanister/lively) (free, open source), or unpack it and choose its `index.html` in Wallpaper Engine's editor. Season, hour, weather, sound, 60 frames a second and full 4K are options in both. `node wallpaper/build.mjs` makes the same package from source.
 - **Mac:** in [Plash](https://sindresorhus.com/plash) (free), add the address as a website.
+- In Lively the address works too, and loads the newest version each time.
 - With the address, `&south` turns the seasons round for the southern hemisphere. `&s=0` to `3` holds a season, `&h=17.5` an hour, `&w=snow` the weather.
 
 ### Things to find

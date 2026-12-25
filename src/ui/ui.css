@@ -347,13 +347,15 @@ button:focus-visible { outline: 1px solid var(--paper-dim); outline-offset: 4px;
 .spring .verse { margin-top: 12px; font: italic 400 clamp(18px, 2.5vh, 24px) var(--en); letter-spacing: 0.06em; animation-delay: 1.4s; }
 .spring .nth { margin-top: 14px; font-size: 14px; letter-spacing: 0.24em; color: var(--paper-dim); animation-delay: 2.6s; }
 .spring .nth i { font: italic 400 16px var(--en); letter-spacing: 0.04em; }
-.spring .links { display: flex; gap: 34px; margin-top: 18px; }
+.spring .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 34px; margin-top: 18px; }
+@media (pointer: coarse) { .desk { display: none !important; } } /* a phone has no desktop to keep it on */
 /* a breath of shade behind them: the sun is on the water there */
 .spring::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(1100px, 170vw); height: 46vh; transform: translate(-50%, -46%); background: radial-gradient(closest-side, rgba(22, 14, 16, 0.5), rgba(22, 14, 16, 0.28) 55%, rgba(22, 14, 16, 0)); opacity: 0; transition: opacity 2.4s ease; }
 .spring.in::before { opacity: 1; }
 /* the ways out come last, when the picture has had its time */
 .spring .links .mask { animation-delay: 9s !important; }
-.spring .links .mask + .mask { animation-delay: 9.8s !important; }
+.spring .links .mask + .mask { animation-delay: 9.6s !important; }
+.spring .links .mask + .mask + .mask { animation-delay: 10.2s !important; }
 .spring .src { font: 400 12px var(--en); letter-spacing: 0.3em; text-transform: uppercase; color: var(--paper-dim); text-decoration: none; pointer-events: auto; }
 .spring .src:hover, .spring .src:focus-visible { color: var(--paper); }
 .spring .src .star { margin-right: 0.7em; color: var(--shu); letter-spacing: 0; }
