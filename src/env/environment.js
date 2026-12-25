@@ -37,11 +37,13 @@ export function sunDirAt(hours, out = new THREE.Vector3()) {
 }
 
 export class Environment {
-  constructor() {
+  // out: the uniforms it writes: the world's own, or the set the river's mirror is drawn with
+  constructor(out = U) {
+    this.out = out;
+    this.rise = null; // a season on its way up out of the river
     this.hours = 17.2;
     this.hoursTarget = 17.2;
     this.season = 0; // index into SEASONS
-    this.mix = null;
     this.seasonW = new THREE.Vector4(1, 0, 0, 0);
     this.weather = 'clear';
     this._tint = new THREE.Vector3();
@@ -51,6 +53,8 @@ export class Environment {
     this.snowGround = 0; // settled snow, accumulates slowly
     this.lightning = { next: 4, flash: 0, strikes: [] };
     this.sunVis = 1;
+    this.gate = 1; // how much of the sun has cleared the hills; only the end of the year asks
+    this.gold = 0; // and how much of the first light's colour stays when the sun is already higher
     this.daylight = 1;
     this.lampOn = 0;
     this.cloud = 0.3;
@@ -62,12 +66,31 @@ export class Environment {
     this.update(0, true);
   }
 
-  setSeason(i) { this.season = ((i % 4) + 4) % 4; this.mix = null; }
-  // between two seasons: the four weights, followed as they are
-  setSeasonMix(m) {
-    this.mix = m;
-    this.season = m.indexOf(Math.max(...m));
+  // the next season comes up out of the river at x, z and spreads over the land in `dur` seconds
+  riseTo(i, x, z, dur = 11) {
+    const w = this.seasonW;
+    this.rise = { from: [w.x, w.y, w.z, w.w], to: [0, 1, 2, 3].map((k) => (k === i ? 1 : 0)), snow: this.snowGround, t: 0, dur, x, z };
+    this.season = i;
   }
+  // the front runs slowly while it is among the branches by the boat and faster once it is out over the hills; light,
+  // air and what falls through it go over with the middle of it
+  climb(r, dt) {
+    r.t += dt;
+    const o = this.out, u = Math.min(1, r.t / r.dur), k = smoothstep(0.05, 0.8, u), snowB = r.to[3] * 0.9;
+    this.seasonW.set(...r.to.map((b, i) => lerp(r.from[i], b, k)));
+    o.uSeason.value.fromArray(r.from); o.uSeasonB.value.fromArray(r.to);
+    o.uSnow.value = r.snow; o.uSnowB.value = snowB;
+    this.snowGround = lerp(r.snow, snowB, k);
+    o.uRise.value.set(-3 + 112 * (0.42 * u + 0.58 * u * u * u), 6, r.x, r.z);
+    if (u < 1) return;
+    this.rise = null;
+    this.seasonW.fromArray(r.to); this.snowGround = snowB;
+    o.uSeason.value.fromArray(r.to); o.uSnow.value = snowB; o.uRise.value.x = -1e3;
+  }
+  // done with it at once: for a cut to somewhere else
+  settle() { if (this.rise) { this.rise.t = this.rise.dur; this.climb(this.rise, 0); } }
+
+  setSeason(i) { this.season = ((i % 4) + 4) % 4; }
   setWeather(name) { if (WEATHERS[name]) this.weather = name; }
 
   // shortest way round the clock, so 23h -> 1h moves forward
@@ -90,26 +113,32 @@ export class Environment {
     const tw = WEATHERS[this.weather];
     for (const key in tw) this.w[key] = lerp(this.w[key], tw[key], k);
     const ks = snap ? 1 : 1 - Math.exp(-dt * 0.9);
-    const target = this.mix || [0, 0, 0, 0];
-    if (!this.mix) target[this.season] = 1;
-    this.seasonW.set(lerp(this.seasonW.x, target[0], ks), lerp(this.seasonW.y, target[1], ks), lerp(this.seasonW.z, target[2], ks), lerp(this.seasonW.w, target[3], ks));
-    U.uSeason.value.copy(this.seasonW);
+    const target = [0, 0, 0, 0];
+    target[this.season] = 1;
+    const r = this.rise;
+    if (r) this.climb(r, dt);
+    else {
+      this.seasonW.set(lerp(this.seasonW.x, target[0], ks), lerp(this.seasonW.y, target[1], ks), lerp(this.seasonW.z, target[2], ks), lerp(this.seasonW.w, target[3], ks));
+      this.out.uSeason.value.copy(this.seasonW);
+    }
 
     // snow settles in winter or under falling snow, melts otherwise
     const snowTarget = Math.max(this.seasonW.w * 0.9, this.w.snow * 0.95);
-    this.snowGround = snap ? snowTarget : lerp(this.snowGround, snowTarget, 1 - Math.exp(-dt * (snowTarget > this.snowGround ? 0.25 : 0.4)));
-    U.uSnow.value = this.snowGround;
+    if (!this.rise) {
+      this.snowGround = snap ? snowTarget : lerp(this.snowGround, snowTarget, 1 - Math.exp(-dt * (snowTarget > this.snowGround ? 0.25 : 0.4)));
+      this.out.uSnow.value = this.snowGround;
+    }
 
     // sun and moon
     const sun = sunDirAt(this.hours, this._sun);
     const moon = sunDirAt(this.hours + 12.6, this._moon);
     moon.y = Math.max(moon.y, 0.12) * 0.9 + 0.08;
     moon.normalize();
-    U.uTrueSun.value.copy(sun);
-    U.uMoonDir.value.copy(moon);
+    this.out.uTrueSun.value.copy(sun);
+    this.out.uMoonDir.value.copy(moon);
 
     // palette at this sun elevation
-    const e = sun.y;
+    const e = lerp(sun.y, Math.min(sun.y, 0.075), this.gold);
     let i = 0;
     while (i < KF.length - 2 && KF[i + 1].e < e) i++;
     const a = KF[i], b = KF[i + 1];
@@ -131,7 +160,7 @@ export class Environment {
     desat(c.fs, grey * 0.7, 1 - dark * 0.45);
     desat(c.fa, grey * 0.6, 1 - dark * 0.45);
     desat(c.up, grey * 0.5, 1 - dark * 0.35);
-    c.sun.multiplyScalar(w.sun);
+    c.sun.multiplyScalar(w.sun * this.gate);
     // winter air is colder and paler
     const wint = this.seasonW.w;
     c.fa.lerp(this._tint.set(c.fa.x * 0.92, c.fa.y * 1.0, c.fa.z * 1.1), wint);
@@ -140,37 +169,37 @@ export class Environment {
     // the moon takes over below the horizon
     const night = smoothstep(0.02, -0.16, e);
     this.night = night;
-    U.uNight.value = night;
+    this.out.uNight.value = night;
     const moonCol = this._moonCol.set(0.2, 0.26, 0.41).multiplyScalar((1 - w.dark * 0.8) * 1.0);
     const dominantSun = e > -0.06;
     // fade the key light through the swap so shadows never jump
     const swap = dominantSun ? smoothstep(-0.06, 0.0, e) : smoothstep(-0.06, -0.14, e);
     if (dominantSun) {
-      U.uSunDir.value.copy(sun);
-      U.uSunCol.value.copy(c.sun).multiplyScalar(swap);
+      this.out.uSunDir.value.copy(sun);
+      this.out.uSunCol.value.copy(c.sun).multiplyScalar(swap);
     } else {
-      U.uSunDir.value.copy(moon);
-      U.uSunCol.value.copy(moonCol).multiplyScalar(swap);
+      this.out.uSunDir.value.copy(moon);
+      this.out.uSunCol.value.copy(moonCol).multiplyScalar(swap);
     }
     this.keyIsSun = dominantSun;
     this.daylight = smoothstep(-0.1, 0.15, e);
     this.lampOn = smoothstep(0.12, -0.04, e) * 0.85 + smoothstep(0.05, -0.1, e) * 0.15;
 
-    U.uSkyZen.value.copy(c.zen);
-    U.uSkyHor.value.copy(c.hor);
-    U.uFogSun.value.copy(c.fs);
-    U.uFogAway.value.copy(c.fa);
-    U.uAmbUp.value.copy(c.up);
-    U.uAmbDown.value.copy(c.dn);
+    this.out.uSkyZen.value.copy(c.zen);
+    this.out.uSkyHor.value.copy(c.hor);
+    this.out.uFogSun.value.copy(c.fs);
+    this.out.uFogAway.value.copy(c.fa);
+    this.out.uAmbUp.value.copy(c.up);
+    this.out.uAmbDown.value.copy(c.dn);
 
     const fogMul = w.fog * (1 + 0.6 * smoothstep(0.25, -0.05, e) * (this.weather === 'clear' ? 0.6 : 0));
-    U.uFogParams.value.set(0.00007 * fogMul, 0.001 * fogMul, 0.011, 0);
+    this.out.uFogParams.value.set(0.00007 * fogMul, 0.001 * fogMul, 0.011, 0);
     // dawn and dusk mist is thicker
     const lowSun = 1 - smoothstep(0.05, 0.35, Math.abs(e - 0.02));
-    U.uMist.value = w.mist * (1 + 0.8 * lowSun + 0.6 * night);
-    U.uRain.value = w.rain;
-    U.uWet.value = lerp(U.uWet.value, Math.max(w.wet, w.rain), snap ? 1 : 1 - Math.exp(-dt * (w.wet > U.uWet.value ? 0.5 : 0.08)));
-    U.uWind.value.z = w.wind;
+    this.out.uMist.value = w.mist * (1 + 0.8 * lowSun + 0.6 * night);
+    this.out.uRain.value = w.rain;
+    this.out.uWet.value = lerp(this.out.uWet.value, Math.max(w.wet, w.rain), snap ? 1 : 1 - Math.exp(-dt * (w.wet > this.out.uWet.value ? 0.5 : 0.08)));
+    this.out.uWind.value.z = w.wind;
     this.cloud = w.cloud;
     this.dark = dark;
     this.sunVis = w.sun;
@@ -192,8 +221,8 @@ export class Environment {
       L.t += dt;
       let f = 0;
       for (const p of L.pulses) f = Math.max(f, Math.exp(-Math.max(0, L.t - p) * 14) * (L.t >= p ? 1 : 0));
-      U.uFlash.value = f * 2.2 * w.flash;
+      this.out.uFlash.value = f * 2.2 * w.flash;
       if (L.t > 1.2) L.pulses = null;
-    } else U.uFlash.value = 0;
+    } else this.out.uFlash.value = 0;
   }
 }

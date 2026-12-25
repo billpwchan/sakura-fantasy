@@ -130,7 +130,7 @@ const block = (x, z, r) => BLOCK.push({ x, z, r });
     }
     for (let d = 0; d <= 42; d += 3) {
       const p = bank(W.z, W.side, d);
-      block(p.x, W.z, 7);
+      block(p.x, W.z, 9.5);
     }
   }
 

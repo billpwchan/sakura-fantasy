@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Kit, archMaterials } from './architecture.js';
 import { U, patch, ktx2 } from '../core/shared.js';
+import { smoothstep } from '../lib/math.js';
 import { createPassenger, createWagasa, createBoatman, headLook } from './figures.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -198,7 +199,8 @@ export function createBoat(tex, src, figs) {
   let odo = 0;
 
   // pose: x, z, heading (radians, 0 = -z), speed m/s, lean (steering)
-  function update(dt, t, pose) {
+  const veil = V(), eyeWas = V(1e6, 0, 0);
+  function update(dt, t, pose, eye = null) {
     dress();
     const stroke = 0.65 + Math.min(pose.speed, 8) * 0.12;
     phase += dt * stroke * 2.2;
@@ -235,7 +237,21 @@ export function createBoat(tex, src, figs) {
 
     // the passenger turns her head to the banks; the wagasa turns slowly in her hand
     look(0.06 * Math.sin(t * 0.23) - 0.03, 0.42 * Math.sin(t * 0.11) + 0.14 * Math.sin(t * 0.37), 0.04 * Math.sin(t * 0.17));
-    ax.set(SHAFT.x + 0.025 * Math.sin(t * 0.5), SHAFT.y, SHAFT.z + 0.02 * Math.sin(t * 0.41 + 1)).normalize();
+    // it rests back on her shoulder; seen from in front it comes between her face and whoever is looking
+    veil.set(SHAFT.x + 0.025 * Math.sin(t * 0.5), SHAFT.y, SHAFT.z + 0.02 * Math.sin(t * 0.41 + 1)).normalize();
+    let quick = false;
+    inv.copy(m.makeRotationY(pose.heading).setPosition(pose.x, 0, pose.z)).invert();
+    if (eye) {
+      tmp.copy(eye).applyMatrix4(inv).sub(HAND);
+      const far = tmp.length();
+      tmp.divideScalar(far);
+      const shy = smoothstep(-0.3, 0.15, tmp.z) * smoothstep(1.6, 3.2, far) * smoothstep(120, 70, far);
+      tmp.y = Math.max(tmp.y, 0) + 0.85;
+      veil.lerp(tmp.normalize(), shy).normalize();
+      quick = eye.distanceToSquared(eyeWas) > 16; // the picture has cut
+      eyeWas.copy(eye);
+    }
+    ax.lerp(veil, quick || !ax.lengthSq() ? 1 : 1 - Math.exp(-dt * 1.4)).normalize();
     umbrella.quaternion.setFromUnitVectors(UP, ax).multiply(qSpin.setFromAxisAngle(UP, Math.sin(t * 0.35) * 0.5));
     umbrella.position.copy(HAND).addScaledVector(ax, -GRIP_AT);
     root.updateMatrixWorld(true);
@@ -269,8 +285,6 @@ export function createBoat(tex, src, figs) {
     wake[0].set(bx, bz, t, odo);
 
     // the river reads the hull: wake, hull ring, discard inside
-    m.makeRotationY(pose.heading).setPosition(pose.x, 0, pose.z);
-    inv.copy(m).invert();
     U.uBoat.value.set(pose.x, pose.z, pose.heading, pose.speed / 4);
     tmp.set(0, 1.82, 4.18).applyMatrix4(root.matrixWorld);
     lamp.x = tmp.x; lamp.y = tmp.y; lamp.z = tmp.z;

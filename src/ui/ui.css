@@ -11,9 +11,9 @@
 @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/CormorantGaramond-normal-500-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/CormorantGaramond-normal-600-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/CormorantGaramond-normal-600-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: 'Shippori Mincho B1'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/ShipporiMinchoB1-400.woff2?2') format('woff2'); }
-@font-face { font-family: 'Shippori Mincho B1'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/ShipporiMinchoB1-600.woff2?2') format('woff2'); }
-@font-face { font-family: 'Shippori Mincho B1'; font-style: normal; font-weight: 800; font-display: swap; src: url('/fonts/ShipporiMinchoB1-800.woff2?2') format('woff2'); }
+@font-face { font-family: 'Shippori Mincho B1'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/ShipporiMinchoB1-400.woff2?3') format('woff2'); }
+@font-face { font-family: 'Shippori Mincho B1'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/ShipporiMinchoB1-600.woff2?3') format('woff2'); }
+@font-face { font-family: 'Shippori Mincho B1'; font-style: normal; font-weight: 800; font-display: swap; src: url('/fonts/ShipporiMinchoB1-800.woff2?3') format('woff2'); }
 :root {
   --paper: #f3ede2;
   --paper-dim: rgba(243, 237, 226, 0.62);
@@ -239,10 +239,36 @@ button:focus-visible { outline: 1px solid var(--paper-dim); outline-offset: 4px;
 .toast b { font-weight: 600; font-size: 16px; letter-spacing: 0.5em; margin-right: -0.5em; }
 .toast i { font-family: var(--en); font-style: italic; font-size: 15px; letter-spacing: 0.08em; color: var(--paper-dim); }
 
+/* the river waits for a hand */
+.invite { position: fixed; z-index: 2; left: 50%; bottom: 19vh; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center; white-space: nowrap; text-shadow: var(--shadow); pointer-events: none !important; opacity: 0; transition: opacity 0.9s ease; }
+.invite.on { opacity: 1; }
+.invite b { font-size: 17px; font-weight: 600; letter-spacing: 0.44em; margin-right: -0.44em; }
+.invite span { font: italic 400 16px var(--en); letter-spacing: 0.06em; color: var(--paper-dim); }
+.invite .rings { position: relative; width: 84px; height: 30px; margin-bottom: 8px; }
+.invite .rings i { position: absolute; inset: 0; border: 1px solid var(--paper); border-radius: 50%; opacity: 0; transform: scale(0.1); }
+.invite.on .rings i { animation: ripple 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite; }
+.invite.on .rings i + i { animation-delay: 0.7s; }
+@keyframes ripple { 12% { opacity: 0.85; } 100% { opacity: 0; transform: scale(1); } }
+#ui.hidden .invite, #ui.hidden .aside { opacity: 0; }
+
+/* a verse beside the picture */
+.aside { position: fixed; z-index: 1; right: clamp(28px, 6.5vw, 120px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; gap: 26px; text-shadow: var(--shadow); pointer-events: none !important; transition: opacity 2.4s ease; }
+.aside .col { display: flex; flex-direction: row-reverse; gap: 0.75em; font-size: clamp(19px, 3vh, 28px); font-weight: 600; }
+.aside .line, .aside .who { writing-mode: vertical-rl; letter-spacing: 0.24em; line-height: 1; }
+.aside .line:nth-child(2) { margin-top: 1.3em; }
+.aside .line:nth-child(3) { margin-top: 2.6em; }
+.aside .who { align-self: flex-end; font-size: 0.62em; font-weight: 400; color: var(--paper-dim); }
+.aside .ch { display: inline-block; opacity: 0; filter: blur(8px); }
+.aside.in .ch { animation: inkIn 1.9s var(--ease-ink) forwards; }
+.aside .en { font: italic 400 clamp(16px, 2.2vh, 20px) var(--en); line-height: 1.4; text-align: right; color: var(--paper); opacity: 0; transition: opacity 1.8s ease 2.8s; }
+.aside.in .en { opacity: 1; }
+.aside .by { margin-top: 5px; font-style: normal; font-size: 12px; letter-spacing: 0.26em; margin-right: -0.26em; text-transform: uppercase; color: var(--paper-dim); }
+.aside.out { opacity: 0; }
+
 /* key hints */
 .hints { position: fixed; left: 50%; bottom: 106px; transform: translateX(-50%); display: flex; gap: 26px; font-size: 13px; letter-spacing: 0.24em; color: var(--paper-dim); text-shadow: var(--shadow); opacity: 0; transition: opacity 1.2s; pointer-events: none !important; white-space: nowrap; }
 .hints.on { opacity: 1; }
-#ui.hidden .hints { opacity: 0; }
+#ui.hidden .hints, #ui.rite .hints { opacity: 0; }
 .hints kbd { font-family: var(--en); font-size: 13px; letter-spacing: 0.1em; color: var(--paper); border-bottom: 1px solid var(--paper-faint); padding: 0 2px 1px; margin-right: 8px; }
 
 /* ------------------------------------------------------------ photo mode */
@@ -323,6 +349,13 @@ button:focus-visible { outline: 1px solid var(--paper-dim); outline-offset: 4px;
 .spring .nth i { font: italic 400 16px var(--en); letter-spacing: 0.04em; }
 .spring .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 34px; margin-top: 18px; }
 @media (pointer: coarse) { .desk { display: none !important; } } /* a phone has no desktop to keep it on */
+/* a breath of shade behind them: the sun is on the water there */
+.spring::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(1100px, 170vw); height: 46vh; transform: translate(-50%, -46%); background: radial-gradient(closest-side, rgba(22, 14, 16, 0.5), rgba(22, 14, 16, 0.28) 55%, rgba(22, 14, 16, 0)); opacity: 0; transition: opacity 2.4s ease; }
+.spring.in::before { opacity: 1; }
+/* the ways out come last, when the picture has had its time */
+.spring .links .mask { animation-delay: 9s !important; }
+.spring .links .mask + .mask { animation-delay: 9.6s !important; }
+.spring .links .mask + .mask + .mask { animation-delay: 10.2s !important; }
 .spring .src { font: 400 12px var(--en); letter-spacing: 0.3em; text-transform: uppercase; color: var(--paper-dim); text-decoration: none; pointer-events: auto; }
 .spring .src:hover, .spring .src:focus-visible { color: var(--paper); }
 .spring .src .star { margin-right: 0.7em; color: var(--shu); letter-spacing: 0; }
@@ -434,4 +467,10 @@ button:focus-visible { outline: 1px solid var(--paper-dim); outline-offset: 4px;
   .slip.in .sheet, .slip .tie .seal { animation: none !important; }
   .slip.fold .sheet { transform: none; }
   .mist, .mist:not(.on) { transition-duration: 0.9s; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .aside { right: 18px; top: 9vh; transform: none; }
+  .aside .col { font-size: 19px; }
+  .aside .en { position: fixed; left: 0; right: 0; bottom: 11vh; text-align: center; font-size: 16px; }
+  .invite { bottom: 17vh; }
 }

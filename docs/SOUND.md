@@ -75,6 +75,19 @@ middle, thinning before the next place.
 | Torii | the repeating cell of the gates | rare | leads | gagaku from the shrine, suzu |
 | Lake | opens with a sweep | answers | holds, softly | a summer festival, rice-field frogs, fireworks |
 
+### The year
+
+On the year's voyage the score also marks what the river does:
+- **A hand on the water** plucks a string of the mode the place is in. The last six strings touched are kept.
+- **The ring opens**: a run up the strings, already in the next season's mode.
+- **The land follows**: the shakuhachi's longest breath, in that season's notes. In autumn the second flute answers it.
+- **At the island** the music goes, but for a far flute now and then.
+- **The flowers leave the water**: the strings the visitor touched come back, slowly, over runs that climb as the flowers do.
+- **The sun clears the ridge**: the temple bell, then *Sakura Sakura* once, in octaves, with the flute and the open shō.
+  It is the only place in the year where everything plays together.
+
+The waterfall is synthesised: a low roar from the pool and the hiss off the ledges, placed where it stands.
+
 ### Season, hour and weather
 
 - **Spring**: the uguisu.

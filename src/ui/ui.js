@@ -256,8 +256,37 @@ export class UI {
     if (this.joya && this.joya.after() < 10) this.stroke(this.joya.count); // later than that, the greeting comes next
     this.wake && this.wake({});
     if (this.pending) { this.pending(); this.pending = null; }
+    if (this.app && !this.app.film?.()) this.keys();
+  }
+
+  // the keys, once: when there is something to steer
+  keys() {
+    if (this.keysShown || this.root.classList.contains('pre')) return;
+    this.keysShown = true;
     this.hints.classList.add('on');
     setTimeout(() => this.hints.classList.remove('on'), 9000);
+  }
+
+  // the river waits for a hand: said until somebody has touched it, and never again
+  invite(on) {
+    // an upright picture has room for one thing at a time: the season's card first
+    if (innerWidth < innerHeight && this.card && !this.card.classList.contains('out')) on = false;
+    if (on === !!this.inviteOn) return;
+    this.inviteOn = on;
+    if (on && !this.inviteEl) {
+      this.inviteEl = $('div', 'invite', '<div class="rings"><i></i><i></i></div><b>水に触れる</b><span>Touch the water</span>');
+      this.root.appendChild(this.inviteEl);
+    }
+    requestAnimationFrame(() => this.inviteEl.classList.toggle('on', this.inviteOn));
+  }
+
+  // a verse said beside the picture while something is happening in it
+  aside({ jp, en, by }, sec = 12) {
+    const poet = POETS[by], c = $('div', 'aside');
+    c.innerHTML = `<div class="col">${jp.map((l, i) => `<div class="line">${chars(l, 0.2 + i * 0.9, 0.09)}</div>`).join('')}<div class="who">${chars(poet.jp, 3.4, 0.1)}</div></div><div class="en"><div>${en.join('<br>')}</div><div class="by">— ${poet.en}</div></div>`;
+    this.root.appendChild(c);
+    requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('in')));
+    setTimeout(() => { c.classList.add('out'); setTimeout(() => c.remove(), 2600); }, sec * 1000);
   }
 
   // ------------------------------------------------------------ the bell of New Year's Eve: which stroke this is
@@ -378,13 +407,17 @@ export class UI {
   }
 
   // spring again: which slip this was, when others hang beside it, and the ways out
+  // null: the visitor has gone elsewhere
   spring(nth) {
-    const c = $('div', 'spring');
+    this.again?.remove();
+    this.again = null;
+    if (nth === null) return;
+    const c = this.again = $('div', 'spring');
     c.innerHTML = `<div class="big">${chars('また春', 0.2, 0.3)}</div><div class="verse mask">and it is spring again</div>
       ${nth ? `<div class="nth mask">${kanji(nth)}番目の結び　<i>yours is slip no. ${nth} on the cords</i></div>` : ''}<div class="links"><a class="src mask desk" href="${DESK}" target="_blank" rel="noopener" style="animation-delay:4.8s">Keep it on your desktop</a>${LINKS}</div>`;
     this.root.appendChild(c);
     requestAnimationFrame(() => c.classList.add('in'));
-    setTimeout(() => { c.classList.add('out'); setTimeout(() => c.remove(), 2400); }, 15000);
+    setTimeout(() => { c.classList.add('out'); setTimeout(() => c.remove(), 2400); }, 19000);
   }
 
   // ------------------------------------------------------------ the page turn between seasons
@@ -535,9 +568,9 @@ export class UI {
     this.about = $('div', 'about');
     this.about.innerHTML = `<div class="sheet"><button class="x" aria-label="Close">✕</button>
       <h2>桜幻想<small>Sakura Fantasy</small></h2>
-      <p>A boat journey down one river, through four seasons and a thousand lights — from the morning mist, under the cherry avenue and the vermilion bridge, past the village of the five-storey pagoda and through the bamboo gorge, beneath a thousand gates to the lake of the sacred tree. The first voyage takes a year, from a dawn in blossom to a morning in snow, and ends with a poem slip tied beneath the tree; after it, each voyage keeps to one season.</p>
+      <p>A boat journey down one river, through four seasons and a thousand lights — from the morning mist, under the cherry avenue and the vermilion bridge, past the village of the five-storey pagoda and through the bamboo gorge, beneath a thousand gates to the lake of the sacred tree. The first voyage takes a year. The water is always one season ahead of its banks: touch it and see. It ends with a poem slip tied beneath the tree; after it, each voyage keeps to one season.</p>
       <p class="desk">The valley can also stay behind your windows, at your hour and in the season outside: <a href="${DESK}" target="_blank" rel="noopener">a live wallpaper</a> for Windows and Mac.</p>
-      <p>Inspired by Meng To’s <a href="https://x.com/MengTo/status/2102760783344189761" target="_blank" rel="noopener">Sakura River Valley</a>. Built from scratch with three.js; the <a href="https://github.com/billpwchan/sakura-fantasy" target="_blank" rel="noopener">source is on GitHub</a>. The year keeps the hours that open Sei Shōnagon’s Pillow Book (c. 1000): spring at dawn, summer by night, autumn in the evening, winter early in the morning. Haiku by Bashō, Buson, Issa, Shiki, Bonchō, Ryōkan, Chiyo-ni and Ransetsu; English versions written for this piece.</p>
+      <p>Inspired by Meng To’s <a href="https://x.com/MengTo/status/2102760783344189761" target="_blank" rel="noopener">Sakura River Valley</a>. Built from scratch with three.js; the <a href="https://github.com/billpwchan/sakura-fantasy" target="_blank" rel="noopener">source is on GitHub</a>. The year keeps the hours that open Sei Shōnagon’s Pillow Book (c. 1000): spring at dawn, summer by night, autumn in the evening, winter early in the morning. The flower that goes back to its branch is Arakida Moritake’s (1473–1549). Haiku by Bashō, Buson, Issa, Shiki, Bonchō, Ryōkan, Chiyo-ni and Ransetsu; English versions written for this piece.</p>
       <div class="keys"><b>W / S</b><span>faster, slower</span><b>A / D</b><span>steer</span><b>Drag · Wheel</b><span>look around, come closer</span><b>C</b><span>follow, passenger, cinematic</span><b>Space</b><span>moor or set off</span><b>M</b><span>sound on or off</span><b>P · H</b><span>photograph, hide the interface</span></div>
       <div class="colophon"><p class="credits">Textures and scanned rocks, ferns and logs from <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0). Trees, flowers and grasses rendered from <a href="https://sketchfab.com/ffishAsia-and-floraZia" target="_blank" rel="noopener">ffish.asia / floraZia</a> plant scans (CC0). <a href="https://sketchfab.com/3d-models/komainu-statue-a5d4791ae95d4a9d9becedab6d2c7fc2" target="_blank" rel="noopener">Komainu Statue</a> by <a href="https://sketchfab.com/Z-gon" target="_blank" rel="noopener">Zgon</a> and <a href="https://sketchfab.com/3d-models/jizo-statue-in-kyoto-mtsu-animation-08f07b04c4384f8fa9b75e8203d9f26f" target="_blank" rel="noopener">Jizo statue in Kyoto</a> by <a href="https://sketchfab.com/fusion" target="_blank" rel="noopener">MTSU Animation Virtual Production</a>, from Sketchfab under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, simplified and regraded. Temple bells by Echograin (Zōjō-ji) and LG (Raigō-in, Ōhara), keisu by milivolt, fūrin by Taira Komori and sutra chant by calebjay, from <a href="https://freesound.org" target="_blank" rel="noopener">Freesound</a> under CC BY 4.0; bell crickets by Cory, Wikimedia Commons, CC BY 2.1 JP. Koto from the <a href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener">VCSL</a> Đàn tranh; shō, shakuhachi, Kyoto gardens and field recordings CC0 or public domain. <a href="https://github.com/billpwchan/sakura-fantasy/blob/main/CREDITS.md" target="_blank" rel="noopener">All sources</a>.</p><div class="seal">桜幻</div></div></div>`;
     this.about.addEventListener('click', (e) => { if (e.target === this.about || e.target.classList.contains('x')) this.about.classList.remove('on'); });

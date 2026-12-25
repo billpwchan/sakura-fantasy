@@ -1,10 +1,9 @@
 // One voyage, one year. The hours follow the opening of The Pillow Book (Sei Shōnagon, c. 1000), which gives each
 // season its time of day: in spring the dawn, in summer the night, in autumn the evening, in winter the early morning.
-// The seasons turn where the river passes a threshold: the drum bridge, the gorge, the thousand gates. Everything
-// here is written along the river, by z, and read by the distance run.
+// The seasons turn where the river passes a threshold (tides.js): the drum bridge, the gorge, the thousand gates.
+// Everything here is written along the river, by z, and read by the distance run.
 import { clamp, smoothstep } from '../lib/math.js';
-
-export const YEAR_START = -196;
+import { YEAR_START } from './tides.js';
 
 // a curve through keys that never overshoots them (monotone cubic); the columns after the first are the values
 function curve(rows) {
@@ -29,20 +28,18 @@ function curve(rows) {
 // z, hours since the first midnight. The rest of a day goes by at each threshold: under the bridge the sun crosses
 // the sky, in the gorge a night and a morning, between the gates the long night
 const HOURS = [
-  [YEAR_START, 5.72], [-262, 6.2], [-330, 6.75], [-430, 7.25], [-520, 7.8], [-590, 8.9], [-650, 12.4], [-715, 17.0], [-770, 18.2], [-850, 18.62], [-940, 19.3], [-1080, 21.4],
-  [-1140, 25.0], [-1215, 29.7], [-1290, 31.6], [-1400, 36.6], [-1500, 40.5], [-1600, 41.45], [-1700, 41.95], [-1780, 42.7], [-1870, 49.8], [-1955, 52.85], [-2060, 53.05], [-2303, 53.12],
+  [YEAR_START, 6.75], [-329, 6.85], [-345, 7.35], [-430, 7.7], [-520, 8.3], [-590, 9.2], [-650, 12.4], [-690, 15.6], [-720, 17.4], [-770, 18.3], [-850, 18.8], [-940, 19.1], [-1006, 19.25], [-1080, 19.7],
+  [-1140, 25.0], [-1215, 29.7], [-1290, 31.6], [-1400, 36.6], [-1500, 40.3], [-1600, 41.05], [-1700, 41.4], [-1780, 42.1], [-1870, 49.8], [-1955, 54.9], [-2060, 55.4], [-2110, 56.5],
+  [-2140, 64.7], [-2195, 65.3], [-2270, 77.1], [-2303, 77.12],
 ];
 // z, metres a second: slow where there is something to stay with
 const SPEED = [
-  [YEAR_START, 4.4], [-300, 5.2], [-480, 6.2], [-640, 7.2], [-780, 6.4], [-840, 4.8], [-1040, 5.2], [-1110, 7.8], [-1360, 7.4], [-1410, 6.2], [-1520, 7.2],
+  [YEAR_START, 4.4], [-480, 6.2], [-640, 7.2], [-780, 6.4], [-840, 4.8], [-1040, 5.2], [-1110, 7.8], [-1360, 7.4], [-1410, 6.2], [-1520, 7.2],
   [-1680, 6.2], [-1880, 6.0], [-1990, 6.6], [-2080, 5.0], [-2150, 6.6], [-2303, 6.0],
 ];
-// where one season gives way to the next: z from, z to
-const TURNS = [[-505, -640], [-1175, -1400], [-1765, -1900]];
 // the camera, seen from the boat: z, yaw and pitch about it (rad), distance, height of the point looked at, field
 const CAMERA = [
-  [YEAR_START, 0.62, 0.035, 8.6, 2.5, 50],
-  [-290, 0.42, 0.10, 11.5, 2.6, 50],
+  [YEAR_START, 0.42, 0.10, 11.5, 2.6, 50],
   [-430, -0.25, 0.13, 13, 2.8, 50],
   [-540, -0.75, 0.10, 12, 3.2, 52],
   [-640, -0.3, 0.05, 11, 2.8, 50],
@@ -67,7 +64,7 @@ const CAMERA = [
 ];
 // the four passages, and where on the river each is read
 export const PASSAGES = [
-  { z: YEAR_START, season: 0 }, { z: -842, season: 1 }, { z: -1535, season: 2 }, { z: -1945, season: 3 },
+  { z: -336, season: 0 }, { z: -842, season: 1 }, { z: -1535, season: 2 }, { z: -1945, season: 3 },
 ];
 
 export class Year {
@@ -77,9 +74,7 @@ export class Year {
     this._h = byS(HOURS);
     this._v = byS(SPEED);
     this._c = byS(CAMERA);
-    this.turns = TURNS.map(([a, b]) => [journey.sAtZ(a), journey.sAtZ(b)]);
     this.s0 = journey.sAtZ(YEAR_START);
-    this.mix = [1, 0, 0, 0];
     this.passage = -1;
     this.onPassage = null;
     this._o = [];
@@ -88,15 +83,6 @@ export class Year {
 
   hours(s) { return this._h(s, this._o)[0] % 24; }
   speed(s) { return this._v(s, this._o)[0]; }
-
-  // season weights at s, and how far into a turn it is (0 between turns, 1 at the middle of one)
-  seasons(s) {
-    const [a, b, c] = this.turns.map(([p, q]) => smoothstep(p, q, s));
-    const m = this.mix;
-    m[0] = 1 - a; m[1] = a * (1 - b); m[2] = a * b * (1 - c); m[3] = a * b * c;
-    this.turning = Math.max(...[a, b, c].map((k) => 4 * k * (1 - k)));
-    return m;
-  }
 
   weather(z) {
     if (z > -1165) return 'clear';

@@ -27,6 +27,11 @@ export const U = {
   uWind: { value: v4(0.6, -0.8, 0.5, 0) }, // dir xz, strength, gust phase
   uSeason: { value: v4(1, 0, 0, 0) }, // spring, summer, autumn, winter weights
   uSnow: { value: 0 },
+  // a season comes up out of the river: uSeason and uSnow are what it finds, these what it leaves behind it, and uRise
+  // is how far it has come (see SEASON): reach, width of the front, x and z it started from
+  uSeasonB: { value: v4(1, 0, 0, 0) },
+  uSnowB: { value: 0 },
+  uRise: { value: v4(-1e3, 5, 0, 0) },
   uWet: { value: 0 },
   uRain: { value: 0 },
   uNight: { value: 0 },
@@ -83,11 +88,29 @@ float sfPetals(vec2 p, float dens, float px){
 `;
 
 export const UNIFORMS_GLSL = /* glsl */ `
-uniform float uTime, uMist, uSnow, uWet, uRain, uNight, uFlash, uSpirit, uLampOn;
+uniform float uTime, uMist, uSnow, uSnowB, uWet, uRain, uNight, uFlash, uSpirit, uLampOn;
 uniform vec3 uSunDir, uTrueSun, uMoonDir, uSunCol, uFogSun, uFogAway, uFlashDir, uSkyZen, uSkyHor, uAmbUp, uAmbDown, uViewPos, uFwCol, uFwDir;
-uniform vec4 uFogParams, uWind, uSeason, uBoat, uJolt;
+uniform vec4 uFogParams, uWind, uSeason, uSeasonB, uRise, uBoat, uJolt;
 uniform vec4 uLampPos[${MAX_LAMPS}];
 uniform vec3 uLampCol[${MAX_LAMPS}];
+`;
+
+// The season where a point stands. One season gives way to the next along a front that rises out of the river: the
+// lowest branches by the boat first, the crowns next, the hills last. A shader calls sfSeason(world position) once and
+// from there on uSeason and uSnow mean the season at that point, so everything written with them follows the front
+export const SEASON = /* glsl */ `
+vec4 sfSeasonHere; float sfSnowHere;
+float sfRisen(vec3 wp){
+  float h = 14.0 * log2(1.0 + max(wp.y, 0.0) / 7.0) + 5.5 * log2(1.0 + distance(wp.xz, uRise.zw) / 16.0);
+  h += (sin(wp.x * 0.37 + sin(wp.z * 0.23) * 1.7) + sin(wp.z * 0.41 + wp.x * 0.11)) * 1.3;
+  return clamp((uRise.x - h) / uRise.y, 0.0, 1.0);
+}
+void sfSeason(vec3 wp){
+  sfSeasonHere = uSeason; sfSnowHere = uSnow;
+  if (uRise.x > -100.0) { float k = sfRisen(wp); sfSeasonHere = mix(uSeason, uSeasonB, k); sfSnowHere = mix(uSnow, uSnowB, k); }
+}
+#define uSeason sfSeasonHere
+#define uSnow sfSnowHere
 `;
 
 // Aerial perspective: uniform haze + exponential height fog + a thin drifting mist layer over the water,
@@ -146,6 +169,7 @@ vec3 sfLamps(vec3 wp, vec3 nW, float wrap){
 const VERT_HEAD = /* glsl */ `
 varying vec3 vSfWP;
 ${UNIFORMS_GLSL}
+${SEASON}
 ${NOISE}
 `;
 
@@ -174,6 +198,7 @@ vec3 sfWindOffset(vec3 wpRoot, float h, float stiff){
 const FRAG_HEAD = /* glsl */ `
 varying vec3 vSfWP;
 ${UNIFORMS_GLSL}
+${SEASON}
 ${NOISE}
 ${ATMOS}
 ${LAMPS}
@@ -210,6 +235,7 @@ export function patch(mat, opts = {}) {
       .replace('#include <project_vertex>', `#include <project_vertex>\n${WP_VERT}\n${hooks.vertexPost || ''}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAG_HEAD}\n${opts.fragHead || ''}`)
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nsfSeason(vSfWP);')
       .replace('#include <map_fragment>', `#include <map_fragment>\n${hooks.map || ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${hooks.normal || ''}`)
       .replace('#include <alphatest_fragment>', `${hooks.alpha || ''}\n#include <alphatest_fragment>`)

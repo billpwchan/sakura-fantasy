@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sakura.billpwchan.art/">
 <meta property="og:title" content="桜幻想 · Sakura Fantasy">
-<meta property="og:description" content="一舟、四季、千灯 — a boat journey through four seasons, rendered live in the browser.">
+<meta property="og:description" content="Snow on the banks, blossom in the water: a boat journey through four seasons, drawn live in your browser.">
 <meta property="og:image" content="https://sakura.billpwchan.art/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="A boat journey through four seasons of a Japanese river valley, rendered live with three.js.">
 <meta name="twitter:image" content="https://sakura.billpwchan.art/og.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23c8402a'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23fff3ea' font-family='serif' font-weight='700'%3E%E6%A1%9C%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="./fonts/ShipporiMinchoB1-800.woff2?2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/ShipporiMinchoB1-800.woff2?3" as="font" type="font/woff2" crossorigin>
 <style>
   html, body { margin: 0; height: 100%; background: #07090b; overflow: hidden; }
   canvas#c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; outline: none; }
@@ -210,7 +210,7 @@
 <canvas id="c" tabindex="0"></canvas>
 <div id="load"><div class="still"><picture><source media="(orientation: portrait)" srcset="/still-tall.webp"><img src="/still-wide.webp" alt="" fetchpriority="high" onload="this.className='on'"></picture><video muted playsinline loop disablepictureinpicture tabindex="-1" onplaying="this.className='on'"></video></div><div class="boot">桜幻想</div></div>
 <script>
-/* the valley takes a while to come down, so the title opens on a film of it: one stretch of river, four seasons. The still stays for whoever saves data, asked for less motion, or cannot play it */
+/* the valley takes a while to come down, so the title opens on a film of it: snow on the banks, blossom in the water, and the one catching up with the other. The still stays for whoever saves data, asked for less motion, or cannot play it */
 (function () {
   var v = document.querySelector('#load video'), c = navigator.connection || {};
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || c.saveData || /2g/.test(c.effectiveType || '') || /[?&](?!ref|utm_|joya|intro|live|film|year(?!=1))\w/.test(location.search)) { v.remove(); return; }
