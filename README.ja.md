@@ -76,6 +76,8 @@
 
 ### 動く壁紙として
 
+![明け方、午前、夕方、夜の谷](docs/media/live-wallpaper.jpg)
+
 `https://sakura.billpwchan.art/?wallpaper` は、操作画面も音もない、デスクトップの背景用の表示。時刻はパソコンの時計、季節は今日の日付に合わせて変わる。明け方は河口の霧、午前は桜並木、夕方は千本鳥居、夜は灯籠の浮かぶ湖、12 月から 2 月は雪。1 分半ごとに構図が変わり、毎秒 30 コマで描く。
 
 - **Windows：** [Lively Wallpaper](https://github.com/rocksdanister/lively)（無料・オープンソース）の壁紙の追加で、このアドレスを入れる。

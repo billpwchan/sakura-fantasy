@@ -78,6 +78,8 @@ Thirteen of these scenes are free to download as **[4K wallpapers](https://githu
 
 ### As a live wallpaper
 
+![The valley at dawn, in the morning, at dusk and at night](docs/media/live-wallpaper.jpg)
+
 `https://sakura.billpwchan.art/?wallpaper` is the valley with no interface and no sound, made to sit behind your windows.
 The hour is the one on your clock and the season is the one outside: mist over the shallows at dawn, the avenue in the
 morning, the gates towards dusk, lanterns on the lake at night, snow from December to February. It changes shot every

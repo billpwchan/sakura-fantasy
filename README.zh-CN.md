@@ -76,6 +76,8 @@
 
 ### 当动态壁纸用
 
+![同一条河谷的清晨、上午、傍晚和夜里](docs/media/live-wallpaper.jpg)
+
 `https://sakura.billpwchan.art/?wallpaper` 没有界面也没有声音，专门放在桌面最底下。画面跟着你电脑的时间走：清晨是河口的雾，上午是樱花道，傍晚到鸟居，天黑以后漂在点着灯笼的湖上；季节也跟着日期换，十二月到二月下雪。每一分半换一个镜头，每秒 30 帧。
 
 - **Windows：** 在 [Lively Wallpaper](https://github.com/rocksdanister/lively)（免费、开源）里添加壁纸，填上面的地址。
