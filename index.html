@@ -91,7 +91,8 @@
           var v = x.value, k = Math.min(skip, v.length);
           leg.seen = l.seen = now(); l.got += v.length; l.tick += v.length; skip -= k; job.n += v.length - k;
           if (v.length > k) job.out.enqueue(k ? v.subarray(k) : v);
-          if (job.size && job.n >= job.size) finish(job, l); /* all of it, whether or not the line says so */
+          if (job.n > job.size) job.size = 0, job.plain = false; /* longer than announced: it was sent compressed, and some browsers on phones do not say so */
+          if (job.size && job.n === job.size) finish(job, l); /* all of it, whether or not the line says so */
           return pull();
         });
       })();
