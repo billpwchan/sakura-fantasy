@@ -1,5 +1,6 @@
 // One set of uniforms drives every material, so light, air, season and weather stay consistent everywhere.
 import * as THREE from 'three';
+import { ROOT } from '../joya/here.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -10,7 +11,7 @@ export const MAX_LAMPS = 10;
 // one KTX2 transcoder for every model: each loader starts its own pool of workers and its own copy of the wasm
 let ktx = null;
 export function ktx2(renderer) {
-  if (!ktx) ktx = new KTX2Loader().setTranscoderPath('./assets/basis/').detectSupport(renderer);
+  if (!ktx) ktx = new KTX2Loader().setTranscoderPath(`${ROOT}assets/basis/`).detectSupport(renderer);
   return ktx;
 }
 

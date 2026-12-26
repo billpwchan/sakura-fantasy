@@ -6,6 +6,7 @@
 import './film.css';
 import { UI } from '../ui/ui.js';
 import { Joya, STROKES } from '../journey/joya.js';
+import { HERE } from '../joya/here.js';
 
 const OURS = /\.billpwchan\.art$/.test(location.hostname);
 const BASE = OURS ? 'https://sakura-jp.billpwchan.art/film/' : '/film/';
@@ -105,13 +106,7 @@ export function vigil(ask, alone) {
 
   function end() {
     ended = true;
-    if (!alone) return;
-    const e = document.createElement('div');
-    e.className = 'film-end';
-    e.innerHTML = '<a href="?joya=106"><b>もう一度</b><i>Once more</i></a><a href="?film"><b>四季の川へ</b><i>Sail the four seasons</i></a>';
-    e.append(ui.friend('joya=106&'));
-    ui.root.append(e);
-    requestAnimationFrame(() => e.classList.add('in'));
+    if (alone) ui.farewell(true);
   }
 
   function tick() {
@@ -134,7 +129,7 @@ export function vigil(ask, alone) {
   button.addEventListener('click', () => { on = !on; button.classList.toggle('off', !on); button.setAttribute('aria-pressed', String(on)); if (on) ctx?.resume(); sound(); });
   document.addEventListener('visibilitychange', () => { if (!gone && begun) { if (!document.hidden) ctx?.resume?.(); sound(); align(true); } });
   portrait.addEventListener('change', () => { if (gone) return; loop(); if (dawn.src) { dawn.removeAttribute('src'); fetchDawn(); morning.asked = last = false; } if (begun) bell.play().catch(() => {}); });
-  if (alone) {
+  if (alone && !HERE) {
     const live = document.createElement('a');
     live.href = `?joya=${encodeURIComponent(ask ?? '')}&live`;
     live.innerHTML = '<b>3D で乗る</b> Sail it live, 46 MB';

@@ -7,12 +7,13 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { Kit, archMaterials } from './architecture.js';
 import { U, patch, ktx2 } from '../core/shared.js';
 import { smoothstep } from '../lib/math.js';
+import { ROOT } from '../joya/here.js';
 import { createPassenger, createWagasa, createBoatman, headLook } from './figures.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ---- the boat model: the hull with its fittings, canopy and cargo in one node, the ro and the lantern on their own
-const BOAT_URL = './assets/models/';
+const BOAT_URL = `${ROOT}assets/models/`;
 async function loadGLB(renderer, url, onProgress) {
   const g = await new GLTFLoader().setKTX2Loader(ktx2(renderer)).setMeshoptDecoder(MeshoptDecoder)
     .loadAsync(url, (e) => { if (onProgress && e.total) onProgress(Math.min(1, e.loaded / e.total)); /* the total is the compressed size */ });

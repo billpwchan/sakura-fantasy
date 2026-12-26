@@ -12,8 +12,9 @@ import { rng, smoothstep, vnoise } from '../lib/math.js';
 import { riverAt, terrainHeight, waterSd, forestAt, terrainNormal, LAKE, ISLAND, Z_START } from './layout.js';
 import { LAYER_NOREFL } from '../core/pipeline.js';
 import { blocked, SITES } from './sites.js';
+import { ROOT } from '../joya/here.js';
 
-const BASE = './assets/models/';
+const BASE = `${ROOT}assets/models/`;
 const FILES = ['rock_moss_set_01', 'rock_moss_set_02', 'fern_02', 'tree_stump_01', 'dead_tree_trunk', 'komainu_moss', 'komainu_stone', 'jizo'];
 // pieces that stand together (a statue on its pedestal) share one origin instead of each centring on its own
 const WHOLE = new Set(['komainu_moss', 'komainu_stone', 'jizo']);

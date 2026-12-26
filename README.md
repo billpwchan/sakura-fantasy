@@ -203,8 +203,10 @@ For example, [autumn dusk at the bridge](https://sakura.billpwchan.art/?z=-660&s
 
 **New Year's Eve.** On 31 December, from half past ten at night by your own clock, the journey opens on the village
 bell. It is struck 108 times, as temples in Japan do that night, and the last stroke falls after midnight; then comes
-the first sunrise of the year. [Hear it on any other day](https://sakura.billpwchan.art/?joya), or start near the end
-with [`?joya=106`](https://sakura.billpwchan.art/?joya=106).
+the first sunrise of the year. The night has [a page of its own](https://sakura.billpwchan.art/joya/en/), where you can
+write a line to one person: it opens for them while the bell is ringing, and on other days the last three strokes play.
+What you write travels in the link itself and is never sent to the server. [`?joya`](https://sakura.billpwchan.art/?joya)
+rings all 108 on any day.
 
 <table>
 <tr>

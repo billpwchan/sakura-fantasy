@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { ROOT } from '../joya/here.js';
 
-const BASE = './assets/tex/';
+const BASE = `${ROOT}assets/tex/`;
 export const TEX_LIST = [
   'forrest_ground_01', 'leafy_grass', 'rock_face', 'lichen_rock', 'ganges_river_pebbles', 'snow_02', 'forest_leaves_02',
   'weathered_planks', 'hinoki_planks', 'sakura_bark', 'pine_bark', 'japanese_cedar_bark', 'jolcham_oak_bark_01', 'trident_maple_bark',

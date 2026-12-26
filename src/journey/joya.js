@@ -17,7 +17,11 @@ export function lastStroke(now = Date.now()) {
 // the days before, when a visitor can still be told of it: the calendar file of that year, or null. Its hour carries no
 // time zone, so it falls at 23:06 wherever the visitor is
 export function eve(now = new Date()) {
-  return now.getFullYear() === 2026 && now.getMonth() === 11 && now.getDate() >= 20 && !lastStroke(now.getTime()) ? './joya-2026.ics' : null;
+  return now.getMonth() === 11 && now.getDate() >= 20 ? nextNight(now) : null;
+}
+// the calendar file of the next such night (made by src/joya/page.js), or null while it is this one
+export function nextNight(now = new Date()) {
+  return lastStroke(now.getTime()) ? null : `/joya/${now.getFullYear()}.ics`;
 }
 
 const ease = (t) => t * t * (3 - 2 * t);

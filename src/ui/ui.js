@@ -6,7 +6,9 @@ import './ui.css';
 import { PLACES } from '../world/layout.js';
 import { HAIKU, POETS, SEASON_CARDS } from '../journey/haiku.js';
 import { PILLOW } from '../journey/mikuji.js';
-import { STROKES, kanji, eve } from '../journey/joya.js';
+import { STROKES, kanji, eve, nextNight, lastStroke } from '../journey/joya.js';
+import { HERE, HOME, LANG, NOTE } from '../joya/here.js';
+import { PATH, SCENE, WORDS } from '../joya/words.js';
 
 const $ = (tag, cls, html) => {
   const e = document.createElement(tag);
@@ -23,6 +25,7 @@ document.addEventListener('animationend', (e) => {
   for (const a of e.target.getAnimations()) a.cancel();
 });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const SAID = { ...SCENE, ...(HERE && WORDS[HERE].stroke ? WORDS[HERE] : {}) }; // on the last night: the lines beneath the Japanese
 
 const BRANCH = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 const NUM = ['一', '二', '三', '四', '五', '六', '七'];
@@ -97,6 +100,7 @@ export class UI {
   // ------------------------------------------------------------ loader
   buildLoader() {
     const L = document.getElementById('load');
+    if (HERE) { this.buildPoster(L); return; }
     L.querySelector('.boot').remove();
     const stage = $('div', 'stage');
     stage.appendChild(this.ensoSvg());
@@ -108,24 +112,35 @@ export class UI {
       ? '<span class="seal">除夜</span><span class="lbl"><b>鐘を聞く</b><i>Hear the bell</i></span>'
       : '<span class="seal">出舟</span><span class="lbl"><b>舟を出す</b><i>Set sail</i></span>');
     foot.appendChild(this.go);
-    // it works from the first second: pressed before the river is here, the boat casts off by itself once it is
+    this.arm();
+    setTimeout(() => this.go.classList.add('on'), 900);
+    stage.appendChild(foot);
+    L.appendChild(stage);
+    L.appendChild($('div', 'src', `<a href="${REPO}" target="_blank" rel="noopener"><span class="star">☆</span>Open source on GitHub</a><a href="${WORLDS}" target="_blank" rel="noopener">Other worlds</a>`));
+    if (!this.joya) L.append(...this.eve());
+    this.fall(L);
+    this.loader = L;
+    this.shown = 0;
+  }
+
+  // the way in works from the first second: pressed before the river is here, the boat casts off by itself once it is
+  arm() {
     const start = () => {
       if (this.cast) return;
       this.cast = true;
       removeEventListener('keydown', key);
       if (this.sail) { this.sail(); return; }
       this.go.classList.add('soon');
+      if (HERE) return;
       this.go.querySelector('b').textContent = 'まもなく';
       this.go.querySelector('i').textContent = 'In a moment';
     };
-    const key = (e) => { if ((e.code === 'Enter' || e.code === 'Space') && !e.target.closest?.('a')) { e.preventDefault(); start(); } };
+    const key = (e) => { if ((e.code === 'Enter' || e.code === 'Space') && !e.target.closest?.(HERE ? 'a, button, textarea' : 'a')) { e.preventDefault(); start(); } };
     this.go.addEventListener('click', start);
     addEventListener('keydown', key);
-    setTimeout(() => this.go.classList.add('on'), 900);
-    stage.appendChild(foot);
-    L.appendChild(stage);
-    L.appendChild($('div', 'src', `<a href="${REPO}" target="_blank" rel="noopener"><span class="star">☆</span>Open source on GitHub</a><a href="${WORLDS}" target="_blank" rel="noopener">Other worlds</a>`));
-    if (!this.joya) L.append(...this.eve());
+  }
+
+  fall(L) {
     for (let i = 0; i < 14; i++) {
       const p = $('div', 'petal');
       p.style.left = `${10 + Math.random() * 100}vw`;
@@ -134,17 +149,106 @@ export class UI {
       p.style.transform = `scale(${0.6 + Math.random()})`;
       L.appendChild(p);
     }
-    this.loader = L;
-    this.shown = 0;
   }
 
-  // in the last days of the year, when the bell will ring and a place in the calendar for it
+  // the page of the last night stands already (src/joya/page.js): its two buttons are given their work, and a note that
+  // the address carries puts the name it is for in the place of the title
+  buildPoster(L) {
+    this.loader = L;
+    this.shown = this.target = 1;
+    this.go = L.querySelector('.go');
+    const w = WORDS[HERE], t = Date.now() - (lastStroke() ?? Infinity), $$ = (q) => L.querySelector(q);
+    this.go.querySelector('i').textContent = w.go[1][t === -Infinity ? 'day' : 'night'];
+    if (t > 0) { // the last stroke has fallen, and the sun is about to rise
+      this.go.querySelector('b').textContent = w.late[0];
+      this.go.querySelector('i').textContent = w.late[1];
+      $$('.got').lastElementChild.textContent = w.late[2];
+    }
+    const date = nextNight();
+    if (date) $$('.keep').href = date; else $$('.keep').remove();
+    // another language keeps the note, and whatever else the address says
+    for (const a of L.querySelectorAll('nav a')) a.href += location.search + location.hash;
+    if (NOTE) {
+      L.classList.add('noted');
+      if (NOTE.to) {
+        const h = $$('h1'), name = `${w.to[0]}${w.to[0] && ' '}${NOTE.to}${w.to[1]}`;
+        h.textContent = name;
+        h.style.setProperty('--n', Math.max(4, [...name].length * 1.14));
+      }
+      $$('.facts').hidden = $$('.pen').hidden = true;
+      $$('.got').hidden = false;
+      import('../joya/hand.css').catch(() => {}); // a name can hold any character
+    } else $$('.pen').addEventListener('click', () => this.pen());
+    this.arm();
+    this.fall(L);
+    L.classList.add('on');
+  }
+
+  // a line to one person (src/joya/sheet.js), from the title page or from the end of the night
+  async pen() {
+    if (this.writing) return;
+    this.writing = true;
+    const { compose } = await import('../joya/sheet.js');
+    this.loader.classList.add('writing');
+    this.root.classList.add('writing');
+    compose({ lang: LANG, reply: !!NOTE, onclose: () => { this.writing = false; this.loader.classList.remove('writing'); this.root.classList.remove('writing'); } });
+  }
+
+  // the note this address carries. It comes down beside the bell a few seconds after a stroke, goes before the sun comes
+  // up, and hangs there again at the end
+  async hang() {
+    if (!NOTE) return;
+    const late = Math.max(0, this.joya.after()), after = () => this.joya.after() - late, from = performance.now();
+    const sheet = import('../joya/sheet.js'), first = (await sheet).note(NOTE, LANG, this.root);
+    const due = () => {
+      const t = after(), here = (performance.now() - from) / 1000, since = ((t % 30) + 30) % 30; // since the latest stroke
+      return t >= 0 ? here > 3 : t < -30 * (STROKES - 1) ? here > 8 : here > 3 && since > 3.2 && since < 17;
+    };
+    while (!due()) await wait(250);
+    const n = await first;
+    n.show();
+    while (after() < 21) await wait(250);
+    await n.fold();
+  }
+
+  // the end of the night: write to somebody, or answer. `alone`: it was a film, and there is no river to go on with
+  async farewell(alone) {
+    if (this.bye) return;
+    const w = SAID.end, e = this.bye = $('div', 'film-end bye');
+    const add = (jp, en, act) => {
+      const b = $(typeof act === 'string' ? 'a' : 'button', '', `<b>${jp}</b><i>${en}</i>`);
+      if (typeof act === 'string') b.href = act; else b.addEventListener('click', act);
+      e.append(b);
+      return b;
+    };
+    const pen = add(NOTE ? '返事を書く' : '一筆添える', NOTE ? w.reply : w.write, () => this.pen());
+    pen.className = 'pen';
+    pen.innerHTML = `<span class="slipseal">一筆</span><span class="lbl">${pen.innerHTML}</span>`;
+    if (HERE) add('もう一度', w.again, () => { if (location.href === HOME) location.reload(); else location.href = HOME; });
+    else if (alone) add('もう一度', w.again, '?joya=106');
+    if (alone) add('四季の川へ', w.river, HERE ? '/?film' : '?film');
+    this.root.append(e);
+    if (NOTE) { const n = this.last = await (await import('../joya/sheet.js')).note(NOTE, LANG, this.root); n.box.classList.add('last'); n.show(true); }
+    requestAnimationFrame(() => e.classList.add('in'));
+    if (!alone) setTimeout(() => this.part(), 60000);
+  }
+
+  // the boat has gone on
+  part() {
+    const e = this.bye;
+    if (!e?.isConnected) return;
+    if (this.writing) { setTimeout(() => this.part(), 5000); return; }
+    e.classList.remove('in');
+    this.last?.fold();
+    setTimeout(() => e.remove(), 2000);
+  }
+
+  // in the last days of the year, when the bell will ring, the page it has, and a place in the calendar for it
   eve() {
     const href = eve();
     if (!href) return [];
-    const a = $('a', 'eve', '<span><i>New Year’s Eve, 23:06 by your clock</i><i>108 strokes of the temple bell</i><u>Add to calendar</u></span><b>除夜の鐘</b>');
-    a.href = href;
-    return [a];
+    const page = PATH[LANG];
+    return [$('div', 'eve', `<span><a href="${page}"><i>New Year’s Eve, 23:06 by your clock</i><i>108 strokes of the temple bell</i></a><a href="${href}"><u>Add to calendar</u></a></span><a href="${page}"><b>除夜の鐘</b></a>`)];
   }
 
   // an ensō as one loaded brush: a heavy press at the start, bristles that run dry and split toward the tail
@@ -201,7 +305,7 @@ export class UI {
         </mask>
       </defs>
       <g mask="url(#draw)"><path class="ink" d="${d}" filter="url(#ink)"/></g>`;
-    this.pen = svg.querySelector('.pen');
+    this.brush = svg.querySelector('.pen');
     this.penLen = 0;
     return svg;
   }
@@ -209,7 +313,7 @@ export class UI {
   // loading can finish in a blink; the brush still takes its time
   progress(p) {
     this.target = Math.max(this.target || 0, Math.min(1, p));
-    if (this.drawing) return;
+    if (this.drawing || !this.brush) return;
     this.drawing = true;
     let last = performance.now();
     const step = (now) => {
@@ -217,12 +321,12 @@ export class UI {
       last = now;
       this.shown = Math.min(this.target, this.shown + dt / (this.cast ? 0.8 : 2.6)); // somebody is waiting for it
       if (!this.penLen) {
-        this.penLen = this.pen.getTotalLength();
-        this.pen.style.strokeDasharray = `${this.penLen} ${this.penLen}`;
+        this.penLen = this.brush.getTotalLength();
+        this.brush.style.strokeDasharray = `${this.penLen} ${this.penLen}`;
       }
       // a brush slows into the press and out at the tail
       const k = this.shown, e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      this.pen.style.strokeDashoffset = `${this.penLen * (1 - e)}`;
+      this.brush.style.strokeDashoffset = `${this.penLen * (1 - e)}`;
       this.loadTitle.querySelectorAll('span').forEach((s, i) => s.classList.toggle('in', k > 0.25 + i * 0.22));
       if (this.shown >= 1 && this.onDrawn) { this.onDrawn(); this.onDrawn = null; }
       if (this.shown < this.target) requestAnimationFrame(step);
@@ -239,6 +343,14 @@ export class UI {
   }
 
   async open() {
+    if (HERE) { // the picture is the scene already: the words on it go like smoke
+      this.loader.classList.add('leaving');
+      this.hang();
+      await wait(3300);
+      this.loader.classList.add('done');
+      this.enter();
+      return;
+    }
     this.go.classList.remove('on');
     this.loader.classList.add('reveal');
     await wait(1500);
@@ -265,6 +377,10 @@ export class UI {
   async title() {
     if (this.joya) await this.titleCard('除夜の鐘', '大晦日　雪の里', 'The Bell of New Year’s Eve', 'bell');
     else await this.titleCard('桜幻想', '一舟　四季　千灯', 'Sakura Fantasy');
+    this.enter();
+  }
+
+  enter() {
     this.root.classList.remove('pre');
     if (this.joya && this.joya.after() < 10) this.stroke(this.joya.count); // later than that, the greeting comes next
     this.wake && this.wake({});
@@ -316,8 +432,8 @@ export class UI {
     const put = (q, s) => { this.card.querySelector(q).innerHTML = s; };
     put('.name', chars(n ? kanji(n) : '除夜', 0.1, 0.16));
     put('.num', n ? '百八のうち' : '');
-    put('.place', n ? `${n} of ${STROKES}` : 'The first stroke is at 23:07');
-    put('.verse', n >= STROKES ? 'The year has turned.' : 'The last stroke falls<br>after midnight.');
+    put('.place', n ? SAID.stroke(n)[0] : SAID.first);
+    put('.verse', n >= STROKES ? SAID.turned : SAID.stroke(n)[1]);
   }
 
   async newYear() {
@@ -327,7 +443,7 @@ export class UI {
       setTimeout((c) => c.remove(), 2300, this.card);
     }
     await wait(1800);
-    await this.titleCard('迎春', '明けましておめでとうございます', 'Happy New Year', 'bell');
+    await this.titleCard('迎春', '明けましておめでとうございます', SAID.greeting, 'bell');
   }
 
   // ------------------------------------------------------------ chapter cards
@@ -345,6 +461,7 @@ export class UI {
 
   write({ name, kana, num, jp, by, place, en, links }) {
     const poet = POETS[by];
+    this.part();
     if (this.card) this.card.remove();
     clearTimeout(this.cardTimer);
     const c = $('div', 'chapter');
@@ -427,7 +544,7 @@ export class UI {
     if (nth === null) return;
     const c = this.again = $('div', 'spring');
     c.innerHTML = `<div class="big">${chars('また春', 0.2, 0.3)}</div><div class="verse mask">and it is spring again</div>
-      ${nth ? `<div class="nth mask">${kanji(nth)}番目の結び　<i>yours is slip no. ${nth} on the cords</i></div>` : ''}<div class="links"><a class="src mask desk" href="${DESK}" target="_blank" rel="noopener" style="animation-delay:4.8s">Keep it on your desktop</a>${eve() ? `<a class="src mask" href="${eve()}">New Year’s Eve, 23:06: the bell</a>` : ''}${LINKS}</div>`;
+      ${nth ? `<div class="nth mask">${kanji(nth)}番目の結び　<i>yours is slip no. ${nth} on the cords</i></div>` : ''}<div class="links"><a class="src mask desk" href="${DESK}" target="_blank" rel="noopener" style="animation-delay:4.8s">Keep it on your desktop</a>${eve() ? `<a class="src mask" href="${PATH[LANG]}">New Year’s Eve, 23:06: the bell</a>` : ''}${LINKS}</div>`;
     this.root.appendChild(c);
     requestAnimationFrame(() => c.classList.add('in'));
     setTimeout(() => { c.classList.add('out'); setTimeout(() => c.remove(), 2400); }, 19000);
@@ -657,8 +774,8 @@ export class UI {
   }
 
   // at the end of a film: the river itself for a friend, from its beginning
-  friend(query = '') {
-    const b = $('button', '', '<b>友へ</b><i>Send it to a friend</i>'), url = `${location.origin}${location.pathname}?${query}ref=friend`;
+  friend() {
+    const b = $('button', '', '<b>友へ</b><i>Send it to a friend</i>'), url = `${location.origin}${location.pathname}?ref=friend`;
     b.addEventListener('click', async () => {
       try {
         if (navigator.share) { await navigator.share({ title: document.title, url }); return; }

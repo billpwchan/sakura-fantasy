@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { patch, ktx2 } from '../core/shared.js';
+import { ROOT } from '../joya/here.js';
 
-const URL = './assets/models/figures/';
+const URL = `${ROOT}assets/models/figures/`;
 const FILES = { passenger: 'passenger.glb', wagasa: 'wagasa.glb', boatman: 'boatman.glb' };
 
 export async function loadFigures(renderer, onProgress) {

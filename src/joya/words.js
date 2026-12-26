@@ -1,0 +1,86 @@
+// The words of the page of the last night (/joya/) and of the note one can send from it, in its three languages. The page
+// is built from them (page.js), so that they stand in the HTML for whoever reads it without a script; the rest is said
+// by the interface. Nothing here names a year. Run scripts/subset_fonts.py after changing the Japanese or the Chinese.
+export const SITE = 'https://sakura.billpwchan.art';
+export const LANGS = ['ja', 'zh', 'en'];
+export const PATH = { ja: '/joya/', zh: '/joya/zh/', en: '/joya/en/' };
+export const RECORDING = 'https://freesound.org/s/462757/';
+
+export const WORDS = {
+  ja: {
+    html: 'ja', locale: 'ja_JP',
+    title: '除夜の鐘 | 大晦日の夜、雪の里で百八つ | 桜幻想 Sakura Fantasy',
+    description: '大晦日の23時06分から、雪の里で寺の鐘が百八つ鳴り、年が明けて初日がのぼります。時刻はお手もとの時計のとおり。ブラウザーで無料、登録不要。ひとりの人に、一筆添えて送れます。跨年夜，雪里的一百零八声钟，可以写一句话，送给一个人。108 strokes of a Kyoto temple bell on New Year’s Eve, by your own clock, and a line to send to one person.',
+    card: { title: '雪の里で、除夜の鐘が鳴ります', text: '大晦日の夜、十一時六分から百八つ。跨年夜，雪里的一百零八声钟。108 strokes of a temple bell on New Year’s Eve, by your own clock.', alt: '雪の夜、灯のともる鐘楼と五重塔、川に舫う舟' },
+    name: '除夜の鐘',
+    when: ['大晦日の夜、十一時六分から', '三十秒にひとつ、百八つ。', '最後のひとつは、年が明けて十五秒。', 'それから、初日がのぼります。'],
+    how: ['時刻は、お手もとの時計のとおり。', 'ほかの日は、最後の三つが鳴ります。'],
+    free: '無料です。登録はいりません。',
+    credit: ['鐘は京都大原、来迎院。', '録音'],
+    keep: '暦に入れる',
+    river: '桜幻想の川へ',
+    here: '雪の里で、除夜の鐘が百八つ',
+    go: ['鐘を聞く', { day: '最後の三つ', night: '今夜、百八つ' }], late: ['初日を迎える', '年が明けました', 'すぐに、ひらきます。'],
+    pen: ['一筆添える', 'ひとりの人へ'],
+    to: ['', 'へ'], hint: ['お名前', 'ひとこと'],
+    got: ['一筆、届いています。', '鐘のあいだに、ひらきます。'],
+    lines: ['今年も、そばにいてくれて\nありがとう。', '遠くにいても、\n同じ鐘を。', 'いろいろあった一年、\nおつかれさま。', '年が明けたら、\n会いに行きます。', '来年も、\nどうぞよろしく。'],
+    reply: '届きました。\nありがとう。',
+    copy: ['リンクを写す', '貼って、送る'], send: ['送る', 'ひとりの人へ'],
+    copied: ['写しました', '貼って、送ってください'], sent: ['送りました', '鐘のあいだに、ひらきます'], byHand: ['選んで、写してください', '下のリンクです'],
+    look: '届く景色を見る', back: '戻る', choose: '言葉を選ぶ',
+  },
+  zh: {
+    html: 'zh-Hans', locale: 'zh_CN',
+    title: '除夜钟声 | 跨年夜，雪里的一百零八声钟 | 桜幻想 Sakura Fantasy',
+    description: '12月31日23:06起，雪夜山村里，寺钟敲响一百零八下，最后一声落在零点之后，随后是新年的第一个日出。跟着你自己的钟走。浏览器里打开就能听，免费，不用注册，还可以写一句话送给一个人。',
+    card: { title: '跨年夜，雪里的一百零八声钟', text: '十二月三十一日夜里十一点零六分起，三十秒一声，最后一声落在零点之后。跟着你自己的钟走。', alt: '雪夜里亮着灯的钟楼与五重塔，河上泊着一条小船' },
+    name: '除夜钟声',
+    when: ['十二月三十一日，夜里十一点零六分起，', '三十秒一声，一共一百零八声。', '最后一声，落在零点过后十五秒。', '然后，是新年的第一个日出。'],
+    how: ['时间跟着你自己的钟走。', '平日里来，听到的是最后三声。'],
+    free: '免费，不用注册。',
+    credit: ['钟声来自京都大原的来迎院。', '录音'],
+    keep: '记到日历里',
+    river: '去桜幻想的河上',
+    here: '跨年夜，雪里的一百零八声钟',
+    go: ['听钟声', { day: '最后三声', night: '今夜，一百零八声' }], late: ['看新年日出', '新的一年到了', '进去就会打开。'],
+    pen: ['写一句话', '给一个人'],
+    to: ['给', ''], hint: ['名字', '一句话'],
+    got: ['有人给你写了一句话。', '钟响的时候，它会打开。'],
+    lines: ['这一年，\n多亏有你。', '隔得再远，\n也听同一口钟。', '今年辛苦了，\n来年慢慢来。', '过了年，\n我去看你。', '不开心的，\n都留在旧年里。'],
+    reply: '收到了。\n谢谢你。',
+    copy: ['复制链接', '粘贴过去就好'], send: ['发送', '给一个人'],
+    copied: ['已经复制', '粘贴过去就好'], sent: ['已经送出', '钟响的时候，它会打开'], byHand: ['请选中链接来复制', '就在下面'],
+    look: '看看对方打开时的样子', back: '返回', choose: '选一句',
+    stroke: (n) => [`第 ${n} 声，共 108 声`, '最后一声，<br>落在零点之后。'], first: '第一声在 23:06', turned: '新的一年到了。', greeting: '新年快乐',
+    end: { write: '写一句话给一个人', reply: '回一句话', again: '再听一次', river: '去四季的河上' },
+  },
+  en: {
+    html: 'en', locale: 'en_US',
+    title: 'The Bell of New Year’s Eve | 108 strokes from a village in the snow | Sakura Fantasy',
+    description: 'On 31 December from 23:06, by your own clock, a Kyoto temple bell rings 108 times over a village in the snow. The last stroke falls after midnight; then the first sun of the year comes up. Free in your browser, nothing to sign up for. Write a line and send it to one person.',
+    card: { title: 'A temple bell in the snow, 108 strokes on New Year’s Eve', text: 'From 23:06 on 31 December, by your own clock. The last stroke falls after midnight, and then the first sun of the year comes up.', alt: 'A lit belfry and a five-storey pagoda in the snow at night, a boat moored on the river' },
+    name: 'The Bell of New Year’s Eve',
+    when: ['On 31 December, from 23:06, a temple bell is struck every thirty seconds, 108 times.', 'The last stroke falls fifteen seconds after midnight. Then the first sun of the year comes up over the river.'],
+    how: ['It goes by your own clock, wherever you are.', 'On any other day you hear the last three strokes.'],
+    free: 'Free, with nothing to sign up for.',
+    credit: ['Bell of Raigō-in, Ōhara, Kyoto,', 'recorded by'],
+    keep: 'Add to calendar',
+    river: 'The river of Sakura Fantasy',
+    here: '108 strokes of a temple bell on New Year’s Eve',
+    go: ['Hear the bell', { day: 'The last three', night: 'Tonight, all 108' }], late: ['See the sunrise', 'The year has turned', 'It opens as you go in.'],
+    pen: ['Write a line', 'To one person'],
+    to: ['For', ''], hint: ['name', 'your line'],
+    got: ['Somebody has written you a line.', 'It opens while the bell is ringing.'],
+    lines: ['Thank you for this year.', 'Far away, the same bell.', 'It was a long year. You did well.', 'In the new year I am coming to see you.', 'Leave the rest of it in the old year.'],
+    reply: 'It reached me. Thank you.',
+    copy: ['Copy the link', 'Then paste it to them'], send: ['Send it', 'To one person'],
+    copied: ['Copied', 'Now paste it to them'], sent: ['Sent', 'It opens while the bell is ringing'], byHand: ['Select the link to copy it', 'It is just below'],
+    look: 'See what they will see', back: 'Back', choose: 'Choose a line',
+  },
+};
+// what the scene itself says, Japanese above and this below, wherever the page has no words of its own for it
+export const SCENE = {
+  stroke: (n) => [`${n} of 108`, 'The last stroke falls<br>after midnight.'], first: 'The first stroke is at 23:06', turned: 'The year has turned.', greeting: 'Happy New Year',
+  end: { write: 'Write to one person', reply: 'Write one back', again: 'Once more', river: 'Sail the four seasons' },
+};

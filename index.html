@@ -10,17 +10,17 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "Sakura Fantasy", "alternateName": "桜幻想", "url": "https://sakura.billpwchan.art/", "image": "https://sakura.billpwchan.art/og.jpg", "description": "Sail a small boat down a Japanese river valley in your browser: cherry blossoms, a vermilion bridge, a thousand gates and a lake of lanterns, through spring, summer, autumn and snow. Free, drawn live in 3D, with sound and a photo mode. Also a live wallpaper.", "genre": ["Relaxing", "Exploration", "Nature"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "browserRequirements": "WebGL 2", "gamePlatform": "Web browser", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Bill Chan", "url": "https://billpwchan.art/"}, "sameAs": "https://github.com/billpwchan/sakura-fantasy", "inLanguage": ["ja", "en"]}</script>
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sakura.billpwchan.art/">
-<meta property="og:title" content="桜幻想 · Sakura Fantasy">
-<meta property="og:description" content="Snow on the banks, blossom in the water: a boat journey through four seasons, drawn live in your browser.">
+<meta property="og:title" content="Snow on the banks, blossom in the water: a year by boat in Japan · 桜幻想">
+<meta property="og:description" content="岸は雪、水には桜。Sail one river from the first snow to the last blossom, at any hour and in any weather. Drawn live in your browser, free, with sound.">
 <meta property="og:image" content="https://sakura.billpwchan.art/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="桜幻想 · Sakura Fantasy">
-<meta name="twitter:description" content="A boat journey through four seasons of a Japanese river valley, rendered live with three.js.">
+<meta name="twitter:title" content="Snow on the banks, blossom in the water: a year by boat in Japan · 桜幻想">
+<meta name="twitter:description" content="岸は雪、水には桜。Sail one river from the first snow to the last blossom, at any hour and in any weather. Drawn live in your browser, free, with sound.">
 <meta name="twitter:image" content="https://sakura.billpwchan.art/og.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23c8402a'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23fff3ea' font-family='serif' font-weight='700'%3E%E6%A1%9C%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="./fonts/ShipporiMinchoB1-800.woff2?3" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/ShipporiMinchoB1-800.woff2?4" as="font" type="font/woff2" crossorigin>
 <style>
   html, body { margin: 0; height: 100%; background: #07090b; overflow: hidden; }
   canvas#c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; outline: none; }
@@ -164,7 +164,7 @@
   var err = '', sent = 0, frames = 0, from = 0, fps = '', at = function (n) { var m = performance.getEntriesByName(n)[0]; return m ? Math.round(m.startTime / 1000) : ''; };
   var note = function (m) { m = String(m || ''); if (!err && !at('ready') && m.indexOf('cloudflareinsights') < 0) err = m.slice(0, 140); };
   /* the page that sent the visitor here, by host name only */
-  var door = (/[?&]ref=([\w.-]{1,40})/.exec(location.search) || [])[1] || (document.referrer.split('/')[2] || '').replace(/^www\./, '');
+  var door = (/[?&]ref=([\w.-]{1,40})/.exec(location.search) || [])[1] || (/^\/joya\//.test(location.pathname) && location.hash.length > 7 ? 'friend' : '') || (document.referrer.split('/')[2] || '').replace(/^www\./, '');
   if (door === location.hostname) door = '';
   var send = function (e, more) { navigator.sendBeacon('/visit?e=' + e + '&door=' + door.slice(0, 40) + (more || '')); };
   addEventListener('error', function (e) { note(e.message || (e.target && e.target.src) || 'error'); }, true);

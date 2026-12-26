@@ -27,6 +27,7 @@ import { Sound } from './audio/sound.js';
 import { sorry } from './core/sorry.js';
 import { Joya, lastStroke } from './journey/joya.js';
 import { door } from './door.js';
+import { HERE, ROOT } from './joya/here.js';
 import { Year } from './journey/year.js';
 import { Tides, YEAR_START } from './journey/tides.js';
 import { Mirror } from './journey/mirror.js';
@@ -283,6 +284,7 @@ async function boot() {
       if (at(DARK)) env.update(0, true);
     }
     if (at(SAIL) && journey.target === 0) journey.target = journey.cruise;
+    if (at(SAIL + 5)) ui.farewell(false);
     if (at(FOLLOW)) {
       ctl.autoWeather = true;
       if (director.mode === 'dawn') { director.setMode('follow'); director.first = true; }
@@ -294,6 +296,7 @@ async function boot() {
     env.setWeather('clear'); env.setHours(RISEN, true); env.update(0, true);
     journey.target = journey.speed = journey.cruise;
     journey.jump(journey.s + (FOLLOW - SAIL) * 3);
+    ui.farewell(false);
   }
   // the hour, season and weather of wherever the boat is
   const hourHere = () => (ctl.year ? year.hours(journey.s) : journey.hourAt());
@@ -381,6 +384,8 @@ async function boot() {
       const q = new URLSearchParams(location.search);
       for (const k of ['z', 's', 'h', 'w', 'mode', 'intro', 'joya', 'year']) q.delete(k);
       // while the bell is being counted, the moment is the bell
+      // (and on the page of that night the address stays the letter it is until the note and the ways out have gone)
+      if (HERE && ui.bye?.isConnected !== false) return `${location.origin}${location.pathname}${location.hash}`;
       if (HELD.includes(director.mode)) { q.set('joya', ''); return `${location.origin}${location.pathname}?${q}`; }
       q.set('z', String(Math.round(ctl.z)));
       const over = musubi.state >= 3; // once the slip is tied it is spring, and an ordinary voyage
@@ -389,7 +394,7 @@ async function boot() {
       if (!ctl.autoTime) q.set('h', env.hours.toFixed(1));
       if (!ctl.autoWeather) q.set('w', env.weather);
       if (director.mode === 'seat' || director.mode === 'cinema') q.set('mode', director.mode);
-      return `${location.origin}${location.pathname}?${q}`;
+      return `${location.origin}${HERE ? '/' : location.pathname}?${q}`; // (the page of the last night is only that)
     },
     toggleSound() {
       if (!sound.ctx) sound.start(); else sound.setOn(!sound.on);
@@ -706,7 +711,7 @@ async function boot() {
   performance.mark('ready');
   if (direct) { performance.mark('in'); performance.mark('live'); }
   else if (first) {
-    if (joya) await fetch('./assets/audio/bonsho_1.mp3').then((r) => r.arrayBuffer()).catch(() => {}); // the next stroke is the river's own
+    if (joya) await fetch(`${ROOT}assets/audio/bonsho_1.mp3`).then((r) => r.arrayBuffer()).catch(() => {}); // the next stroke is the river's own
     const taken = await first.handOver((at) => {
       wake();
       performance.mark('live');

@@ -1,6 +1,8 @@
 // Recorded sounds: fetched and decoded on first use, dropped again when a long bed has gone unheard for a while
 // (decoded audio is large, and a phone holds only so much of it). index.json is written by pipeline/audio/build.py.
-const BASE = './assets/audio/';
+import { ROOT } from '../joya/here.js';
+
+const BASE = `${ROOT}assets/audio/`;
 
 export class Bank {
   constructor(ctx) {

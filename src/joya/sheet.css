@@ -1,0 +1,139 @@
+/* The ruled sheet for a line to one person (sheet.js): as it is written, and as it hangs in the scene. The paper is the
+   poem slip's own; --p is the distance between two rules, and everything on the sheet stands on them. */
+:root { --ja-hand: 'Shippori Mincho B1', 'Shippori Hand', 'Noto Serif SC Hand', 'Hiragino Mincho ProN', 'Yu Mincho', serif; --zh-hand: 'Noto Serif SC Cut', 'Noto Serif SC Hand', 'Shippori Hand', 'Songti SC', 'Noto Serif CJK SC', serif; --en-hand: 'Cormorant Garamond', 'Shippori Mincho B1', 'Shippori Hand', 'Noto Serif SC Hand', serif; }
+.of-ja { --hand: var(--ja-hand); --own: var(--jp); } .of-zh { --hand: var(--zh-hand); --own: 'Noto Serif SC Cut', 'Songti SC', 'Noto Serif CJK SC', serif; } .of-en { --hand: var(--en-hand); --own: var(--en); }
+
+.leaf { --p: clamp(33px, 4.66vh, 64px); --fs: calc(var(--p) * 0.6); --rule: rgba(176, 62, 44, 0.3); position: relative; flex: none; box-sizing: border-box; width: calc(var(--p) * 5 + 44px); height: calc(var(--p) * 12.6); padding: 26px 22px; display: flex; flex-direction: row-reverse; color: #1f1819; background-color: #ece3d2; background-image: var(--fibre); background-blend-mode: multiply; box-shadow: 0 26px 64px rgba(3, 5, 12, 0.55), 0 2px 6px rgba(3, 5, 12, 0.4); text-shadow: none; transform-origin: 50% 0; font: 600 var(--fs)/var(--p) var(--hand); }
+/* what is ruled: five spaces between six hairlines */
+.leaf::before { content: ''; position: absolute; inset: 26px 21.5px; pointer-events: none; background: repeating-linear-gradient(to right, var(--rule) 0 1px, transparent 1px var(--p)); }
+.leaf .to, .leaf .line { position: relative; box-sizing: border-box; writing-mode: vertical-rl; letter-spacing: 0.14em; overflow: hidden; overflow-wrap: anywhere; }
+.leaf .to { width: var(--p); height: 100%; padding-top: 0.35em; font-size: calc(var(--fs) * var(--n, 1)); white-space: nowrap; }
+.leaf .line { width: calc(var(--p) * 4); height: calc(100% - 46px); padding-top: 1.75em; font-size: calc(var(--fs) * var(--k, 1)); white-space: pre-wrap; }
+.leaf .chop { position: absolute; left: calc(22px + var(--p) / 2 - 14px); bottom: 26px; width: 29px; height: 29px; display: grid; place-items: center; writing-mode: vertical-rl; background: var(--shu); color: #fff3ea; font: 800 11.5px/1.02 var(--jp); border-radius: 2px; transform: rotate(-3deg); }
+.of-zh .leaf .to { white-space: pre; }
+
+.of-en .leaf { --p: clamp(32px, 4.44vh, 60px); --fs: calc(var(--p) * 0.725); display: block; width: calc(var(--p) * 6.6 + 52px); height: calc(var(--p) * 9 + 44px); padding: 24px 26px 20px; font-weight: 500; font-style: italic; }
+.of-en .leaf::before { inset: 24px 26px auto; height: calc(var(--p) * 8 + 1px); background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--p) - 1px), var(--rule) calc(var(--p) - 1px) var(--p)); }
+.of-en .leaf .to, .of-en .leaf .line { writing-mode: horizontal-tb; letter-spacing: 0; width: 100%; padding: 0; overflow-wrap: break-word; }
+.of-en .leaf .to { height: var(--p); } .of-en .leaf .line { height: calc(var(--p) * 6); margin-top: var(--p); padding-left: 0; }
+.of-en .leaf .chop { left: auto; right: 26px; bottom: 22px; }
+
+/* ------------------------------------------------------------ in the scene */
+/* beside the bell, clear of it */
+.missive { position: fixed; z-index: 3; left: clamp(24px, 6.1vw, 124px); top: 11vh; pointer-events: none !important; }
+.missive .leaf { --p: clamp(25px, 3.8vh, 44px); --fs: clamp(16px, 2.5vh, 28px); opacity: 0; transform: translateY(-34px) rotate(1.8deg); transition: opacity 1.8s ease, transform 2.6s var(--ease-out); }
+.missive.in .leaf { opacity: 1; transform: none; animation: sway 8s ease-in-out 2.6s infinite; }
+.missive.of-en .leaf { --p: clamp(25px, 3.6vh, 42px); --fs: clamp(18px, 2.75vh, 31px); width: calc(var(--p) * 6.5 + 32px); height: calc(var(--p) * 8 + 40px); padding: 14px 16px; }
+.missive .leaf { padding: 20px 18px; width: calc(var(--p) * 5 + 36px); } .missive .leaf::before { inset: 20px 17.5px; } .missive .leaf .chop { left: calc(18px + var(--p) / 2 - 14px); bottom: 20px; }
+.missive.of-en .leaf { padding: 14px 16px; width: calc(var(--p) * 6.5 + 32px); } .missive.of-en .leaf::before { inset: 14px 16px auto; height: calc(var(--p) * 7 + 1px); } .missive.of-en .leaf .chop { left: auto; right: 16px; bottom: 14px; }
+#ui:has(.missive.in) .scroll { opacity: 0 !important; pointer-events: none !important; }
+/* an answer is written with the note still in sight, where there is room for both */
+#ui.writing > :not(.missive) { opacity: 0 !important; pointer-events: none !important; visibility: hidden; transition: opacity 0.6s, visibility 0s 0.6s; }
+.missive.fold .leaf { opacity: 0; transform: scaleX(0.08) translateY(-2vh); transition: transform 0.85s cubic-bezier(0.6, 0, 0.3, 1), opacity 0.4s ease 0.6s; animation: none; }
+/* at night the paper has only the lantern's light */
+.leaf::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(200deg, rgba(255, 214, 160, 0.16), rgba(60, 66, 100, 0.2)); mix-blend-mode: multiply; }
+.inked { opacity: 0; animation: inked 1.7s var(--ease-ink) forwards; }
+@keyframes inked { 0% { opacity: 0; filter: blur(8px); } 50% { opacity: 1; } 100% { opacity: 1; filter: none; } }
+#ui.hidden .missive { opacity: 0; transition: opacity 0.6s; }
+
+/* ------------------------------------------------------------ written */
+.write { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: row-reverse; justify-content: flex-start; align-items: safe center; gap: clamp(34px, 4.4vw, 76px); padding: 0 clamp(28px, 11vw, 210px) 0 0; box-sizing: border-box; color: var(--paper); text-shadow: var(--shadow); opacity: 0; transition: opacity 0.6s ease; font: 600 17px/1.6 var(--own); overflow: auto; }
+.write.in { opacity: 1; }
+.write::before { content: ''; position: fixed; inset: 0; z-index: -1; background: linear-gradient(to left, rgba(7, 10, 20, 0.66), rgba(7, 10, 20, 0.5) 46%, rgba(7, 10, 20, 0.08) 84%); }
+.write > .leaf { transform: translateY(-24px) rotate(1.4deg); transition: transform 1.5s var(--ease-out); }
+.write.in > .leaf { transform: none; }
+.write textarea { position: absolute; inset: 0; box-sizing: border-box; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; resize: none; overflow: hidden; font: inherit; letter-spacing: inherit; color: inherit; writing-mode: inherit; caret-color: var(--shu); outline: none; overflow-wrap: inherit; white-space: inherit; min-width: 0; min-height: 0; width: 100%; height: 100%; }
+.write textarea::placeholder { color: rgba(31, 24, 25, 0.34); opacity: 1; }
+.grow { display: inline-block; position: relative; vertical-align: top; }
+.grow::after { content: attr(data-v) '\200b'; visibility: hidden; white-space: inherit; overflow-wrap: inherit; }
+.leaf .line .grow { display: block; width: 100%; height: 100%; }
+.leaf .to .grow { min-height: 1.2em; }
+.of-en .leaf .to .grow { min-width: 3em; margin-left: 0.24em; }
+.of-zh .leaf .to .grow { margin-top: 0.3em; }
+.write .beside { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; height: calc(clamp(33px, 4.66vh, 64px) * 12.6); }
+.write button { font: inherit; letter-spacing: inherit; text-align: left; }
+.lines { writing-mode: vertical-rl; display: flex; flex-direction: column; align-items: flex-start; gap: 1.1em; font-size: clamp(16px, 2vh, 26px); letter-spacing: 0.16em; line-height: 1.75; }
+.lines button { display: block; opacity: 0.74; transition: opacity 0.35s; writing-mode: vertical-rl; white-space: nowrap; }
+.lines button span { display: block; }
+.lines button span + span { padding-top: 1.4em; }
+.lines .own { white-space: pre-wrap; max-height: 15em; } .lines .own span + span { padding-top: 0; }
+.lines button:hover, .lines button:focus-visible { opacity: 1; }
+.lines button.on { opacity: 1; border-right: 2px solid var(--shu); padding-right: 5px; }
+.off { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
+.send { display: flex; align-items: center; gap: 17px; text-shadow: inherit; }
+.send .seal { flex: none; width: 60px; height: 60px; display: grid; place-items: center; background: var(--shu); color: #fff3ea; font: 800 18px/1 var(--jp); letter-spacing: 0; border-radius: 3px; text-shadow: none; box-shadow: 0 0 34px var(--shu-glow); transition: transform 0.5s var(--ease-out), opacity 0.4s; }
+.send:hover .seal, .send:focus-visible .seal { transform: scale(1.06) rotate(-2deg); }
+.write.empty .send .seal { opacity: 0.45; }
+.write.sent .send .seal { animation: pressed 0.7s var(--ease-out); }
+@keyframes pressed { 0% { transform: scale(1.5) rotate(-12deg); opacity: 0.2; } 55% { transform: scale(0.95) rotate(-4deg); opacity: 1; } 100% { transform: none; } }
+.send .lbl { display: flex; flex-direction: column; gap: 5px; min-width: 8.4em; line-height: 1.15; }
+.send .lbl b { font-size: 19px; font-weight: 600; letter-spacing: 0.2em; }
+.send .lbl i { font-style: normal; font-size: 14px; letter-spacing: 0.1em; opacity: 0.76; }
+.went { display: flex; flex-direction: column; align-items: flex-end; gap: 9px; max-width: 340px; opacity: 0; visibility: hidden; transition: opacity 0.6s ease; }
+.write.sent .went { opacity: 1; visibility: visible; }
+.went a { color: inherit; text-decoration: none; }
+.went .link { max-width: 340px; font: 500 15px/1.4 var(--en); opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.write.byhand .went .link { white-space: normal; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; opacity: 1; }
+.went .look { font-size: 14px; letter-spacing: 0.1em; border-bottom: 1px solid var(--shu); }
+.write .back { position: absolute; left: clamp(20px, 6.1vw, 124px); top: 3.4vh; min-height: 44px; font-size: 15px; letter-spacing: 0.2em; opacity: 0.8; }
+.write .back:hover { opacity: 1; }
+
+.of-en .lines { writing-mode: horizontal-tb; align-items: flex-end; font: italic 500 clamp(20px, 2.55vh, 32px)/1.25 var(--en); letter-spacing: 0; gap: 0.56em; }
+.of-en .lines button { writing-mode: horizontal-tb; text-align: right; } .of-en .lines .own { max-width: 15em; max-height: none; }
+.of-en .lines button.on { border: 0; padding: 0; text-decoration: underline; text-decoration-color: var(--shu); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.of-en.write .beside { height: calc(clamp(32px, 4.44vh, 60px) * 9 + 44px); }
+.of-en .send .lbl b { font-size: 25px; font-weight: 500; letter-spacing: 0; } .of-en .send .lbl i { font: italic 500 18px/1.1 var(--en); letter-spacing: 0; }
+.of-en .went .look, .of-en.write .back { font-size: 19px; letter-spacing: 0; font-weight: 500; }
+
+@media (max-width: 900px) and (orientation: portrait) {
+  #ui.writing > .missive { opacity: 0; }
+  .missive { left: 16px; top: 4.8vh; } .missive .leaf { --p: 28px; --fs: 18px; padding: 16px 14px; width: calc(var(--p) * 5 + 28px); height: 40vh; }
+  .missive .leaf::before { inset: 16px 13.5px; } .missive .leaf .chop { left: 15px; bottom: 16px; }
+  .missive.of-en .leaf { --p: 29px; --fs: 21px; width: min(236px, 58vw); height: 40vh; } .missive.of-en .leaf::before { height: calc(var(--p) * 9 + 1px); max-height: calc(100% - 56px); }
+  .missive.last { left: auto; right: 16px; } /* the sun comes up on the left */
+  .leaf, .of-en .leaf { --p: 32px; --fs: 20px; padding: 18px 16px; }
+  .leaf { width: calc(var(--p) * 5 + 32px); height: min(52svh, 420px); }
+  .leaf::before { inset: 18px 15.5px; }
+  .leaf .line { height: calc(100% - 38px); } .leaf .chop { left: 18px; bottom: 18px; width: 26px; height: 26px; font-size: 10.5px; }
+  .of-en .leaf { --p: 34px; --fs: 25px; width: min(300px, 78vw); height: calc(var(--p) * 8 + 34px); padding: 16px 22px; }
+  .of-en .leaf::before { inset: 16px 22px auto; height: calc(var(--p) * 7 + 1px); }
+  .of-en .leaf .line { height: calc(var(--p) * 5); } .of-en .leaf .chop { left: auto; right: 22px; bottom: 16px; }
+  .write { display: grid; grid-template: 'lines leaf' auto 'foot foot' 1fr / 1fr auto; align-items: start; align-content: start; padding: max(58px, calc(env(safe-area-inset-top) + 46px)) 18px calc(24px + env(safe-area-inset-bottom)); gap: 26px 16px; }
+  .write > .leaf { grid-area: leaf; } .write .beside { display: contents; }
+  .lines { grid-area: lines; justify-self: center; font-size: 15px; letter-spacing: 0.08em; line-height: 1.5; gap: 7px; }
+  .lines button span { display: inline; } .lines button span + span { padding: 0; }
+  .off { grid-area: foot; align-items: center; justify-self: center; align-self: center; } .went { align-items: center; max-width: 88vw; } .went .link { max-width: 88vw; }
+  .of-en.write { grid-template: 'leaf' auto 'lines' auto 'foot' 1fr / 1fr; gap: 22px; } .of-en.write > .leaf { justify-self: center; }
+  .of-en .lines { justify-self: center; align-items: center; font-size: 20px; gap: 10px; } .of-en .lines button { text-align: center; }
+  .write::before { background: linear-gradient(to bottom, rgba(7, 10, 20, 0.62), rgba(7, 10, 20, 0.34)); }
+  .write .back { left: 18px; top: max(8px, env(safe-area-inset-top)); }
+}
+@media (max-width: 900px) and (max-height: 690px) and (orientation: portrait) {
+  .write { padding-top: 48px; gap: 18px 14px; }
+  .leaf { --p: 30px; --fs: 16px; } .leaf .line { height: 100%; padding-top: 0.9em; } .of-en .leaf .line { padding-top: 0; } .of-en .leaf { --p: 31px; --fs: 23px; height: calc(var(--p) * 6 + 34px); padding: 12px 20px; }
+  .of-en .leaf::before { inset: 12px 20px auto; height: calc(var(--p) * 5 + 1px); } .of-en .leaf .line { height: calc(var(--p) * 4); margin-top: var(--p); } .of-en .leaf .chop { right: 20px; bottom: 12px; }
+  .of-en.write { gap: 14px; } .of-en .lines { font-size: 18px; gap: 5px; }
+  .off { gap: 8px; } .send .seal { width: 52px; height: 52px; font-size: 16px; }
+  .missive { top: 14px; } .missive .leaf { --p: 24px; --fs: 16px; height: 43vh; } .missive.of-en .leaf { --p: 25px; --fs: 18.5px; height: 40vh; }
+}
+@media (max-width: 350px) and (orientation: portrait) {
+  .write { padding-left: 12px; padding-right: 12px; } .leaf { --p: 26px; --fs: 15px; padding: 16px 12px; width: calc(var(--p) * 5 + 24px); } .leaf::before { inset: 16px 11.5px; } .leaf .chop { left: 12px; }
+  .lines { font-size: 14px; gap: 4px; letter-spacing: 0.04em; } .of-en .leaf { width: 78vw; }
+  .missive .leaf { --p: 22px; --fs: 14.5px; } .missive.of-en .leaf { --p: 24px; --fs: 17px; width: 54vw; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .write { padding-right: max(28px, env(safe-area-inset-right)); gap: 26px; }
+  .leaf { --p: calc((100vh - 34px) / 12.6); padding: 18px 16px; width: calc(var(--p) * 5 + 32px); } .leaf::before { inset: 18px 15.5px; } .leaf .chop { left: 17px; bottom: 18px; width: 24px; height: 24px; font-size: 10px; }
+  .of-en .leaf { --p: calc((100vh - 60px) / 9.4); padding: 12px 20px; height: calc(var(--p) * 9 + 24px); } .of-en .leaf::before { inset: 12px 20px auto; } .of-en .leaf .chop { left: auto; right: 20px; bottom: 12px; }
+  .write .beside, .of-en.write .beside { height: calc(100vh - 34px); }
+  .lines { font-size: 13.5px; gap: 8px; letter-spacing: 0.06em; line-height: 1.6; } .of-en .lines { font-size: 17px; gap: 4px; }
+  .off { gap: 4px; } .send .seal { width: 46px; height: 46px; font-size: 15px; } .went { flex-direction: row; gap: 18px; align-items: baseline; white-space: nowrap; } .went .link { max-width: 220px; }
+  .write .back { left: max(18px, env(safe-area-inset-left)); top: 2px; }
+  .missive { left: max(16px, env(safe-area-inset-left)); top: 12px; } .missive .leaf { --p: 22px; --fs: 14px; height: 74vh; } .missive.of-en .leaf { --p: 23px; --fs: 17px; height: auto; min-height: calc(var(--p) * 7 + 28px); } .missive.of-en .leaf::before { height: calc(var(--p) * 6 + 1px); } .missive.of-en .leaf .line { height: calc(var(--p) * 4); }
+}
+@media (max-height: 480px) and (orientation: landscape) { #ui:has(.missive.in) .vigil .en { opacity: 0 !important; } }
+@media (min-width: 600px) and (max-width: 900px) and (orientation: portrait) {
+  .missive .leaf { --p: 42px; --fs: 25px; height: 42vh; } .missive.of-en .leaf { --p: 42px; --fs: 30px; width: 300px; height: calc(var(--p) * 8 + 40px); } .missive.of-en .leaf::before { height: calc(var(--p) * 7 + 1px); }
+  .leaf { --p: 46px; --fs: 28px; height: 50vh; } .of-en .leaf { --p: 46px; --fs: 34px; width: 420px; height: calc(var(--p) * 8 + 34px); }
+  .lines { font-size: 20px; gap: 14px; } .of-en .lines { font-size: 27px; gap: 14px; }
+}

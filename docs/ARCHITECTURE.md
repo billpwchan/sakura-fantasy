@@ -13,6 +13,7 @@ src/
 ├── env/           time of day, season and weather → the shared uniforms
 ├── world/         valley layout, terrain, water, trees, grass, buildings, props, boat, people, sky
 ├── fx/            petals, leaves, snow, rain, fireflies, wisps, sky lanterns, fireworks
+├── joya/          the page of the last night (/joya/, in three languages) and the note one can send from it
 ├── journey/       the voyage, the year (year.js), its end (musubi.js), touch, the camera director, the poems
 ├── audio/         the generative score and soundscape
 └── ui/            loader, title, chapter cards, kanji dock, About, photo mode
@@ -336,6 +337,18 @@ night goes on as a film: past the 108th stroke, to the greeting and the first su
 - `bell-cut.mjs` melts the ring's end into its beginning, encodes everything and decodes every file to its end again.
   They lie beside the film of the year, under names of their own for each cut, and `bell.json` tells the page which. Without
   them a still holds until the river comes.
+
+That night also has an address of its own, `/joya/`, with `/joya/zh/` and `/joya/en/`. `joya/page.js` makes the three pages
+out of `index.html` at build time: the same world with another head, the words of the night standing in the HTML
+(`joya/words.js`) and their style inline, so that the page is whole before any script and without one. No year is written
+anywhere; the calendar files are made for twenty years ahead and the visitor's clock picks one.
+
+- `joya/note.js` packs a name and a line into the address after the `#`, which a browser never sends to a server, with a
+  letter at the end that tells a link that was cut short. Reading one, it takes nothing on trust: control and direction
+  characters, towers of marks and web addresses are dropped, the length is capped, and the rest is only ever set as text.
+- `joya/sheet.js` is the ruled paper, for whoever writes and for whoever it reaches. Its two faces are whole, in the small
+  slices Google Fonts cuts them into (`fonts/hand/`); a browser fetches the few a note needs.
+- The pages may stand in a cache longer than the bundle they name. One that finds its bundle gone asks `/` for the new name.
 
 ## 10 · Sound
 

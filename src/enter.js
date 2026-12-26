@@ -2,6 +2,7 @@
 // year on the same river, which starts at once. ?live asks for the river anywhere, ?film for the film.
 import { lastStroke } from './journey/joya.js';
 import { door } from './door.js';
+import { HERE } from './joya/here.js';
 
 const q = new URLSearchParams(location.search);
 const NOT_A_SCENE = ['ref', 'joya', 'year', 'live', 'film', 'intro'];
@@ -19,8 +20,9 @@ function weak() {
   } catch { return true; }
 }
 
-// the last night of the year begins at once for everybody, on its own film, and the river joins it where it can
-const night = !scene && !q.has('film') && (q.has('joya') || lastStroke());
+// the last night of the year begins at once for everybody, on its own film, and the river joins it where it can; it has a
+// page of its own (/joya/), which on any other day rings the last three strokes
+const night = !scene && !q.has('film') && (HERE || q.has('joya') || lastStroke());
 // a link to one view of the river opens on the film there too: the view is one the machine could not draw
 const view = [...q.keys()].every((k) => [...NOT_A_SCENE, 'z', 's', 'h', 'w', 'mode'].includes(k) || k.startsWith('utm_'));
 const wanted = q.has('film') || (view && !q.has('live') && !night && weak());
@@ -31,7 +33,7 @@ const wanted = q.has('film') || (view && !q.has('live') && !night && weak());
     const alone = !q.has('live') && weak();
     const { vigil } = await import('./film/vigil.js');
     window.__line = alone ? 'film' : window.__line;
-    door.first = vigil(q.get('joya'), alone);
+    door.first = vigil(q.get('joya') ?? (HERE ? '106' : null), alone);
     if (!alone) door.first.head.then(() => import('./main.js')).catch(() => door.first.stay());
     return;
   }

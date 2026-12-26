@@ -1,0 +1,143 @@
+/* The page of the last night: one held picture, and the words set on it as on the title of a print. page.js puts this into
+   the page itself, so that it stands before the bundle arrives and without it. Chinese has a face of its own, cut to the
+   words of words.js by scripts/subset_fonts.py. */
+@font-face { font-family: 'Shippori Mincho B1'; font-weight: 600; font-display: swap; src: url('/fonts/ShipporiMinchoB1-600.woff2?4') format('woff2'); }
+@font-face { font-family: 'Shippori Mincho B1'; font-weight: 800; font-display: swap; src: url('/fonts/ShipporiMinchoB1-800.woff2?4') format('woff2'); }
+@font-face { font-family: 'Noto Serif SC Cut'; font-weight: 600; font-display: swap; src: url('/fonts/NotoSerifSC-600.woff2?1') format('woff2'); }
+@font-face { font-family: 'Noto Serif SC Cut'; font-weight: 900; font-display: swap; src: url('/fonts/NotoSerifSC-900.woff2?1') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/CormorantGaramond-normal-500-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 500; font-display: swap; src: url('/fonts/CormorantGaramond-italic-500-latin.woff2') format('woff2'); }
+:root[data-joya] { --jp: 'Shippori Mincho B1', 'Hiragino Mincho ProN', 'Yu Mincho', serif; --en: 'Cormorant Garamond', 'Times New Roman', serif; --sc: 'Noto Serif SC Cut', 'Songti SC', 'Noto Serif CJK SC', 'SimSun', serif; --own: var(--jp); }
+:root[data-joya='zh'] { --own: var(--sc); }
+:root[data-joya='en'] { --own: var(--en); }
+
+#load.poster { --edge: clamp(20px, 6.4vw, 124px); --big: clamp(56px, 11.2vh, 118px); display: block; background: #0a0e19; color: #f3ede2; font: 600 clamp(16px, 1.9vh, 24px)/1.86 var(--own); overflow: auto; -webkit-font-smoothing: antialiased; text-shadow: 0 1px 14px rgba(4, 7, 16, 0.6), 0 0 2px rgba(4, 7, 16, 0.5); }
+#load.poster .still { position: fixed; }
+#load.poster .still img { animation: none; opacity: 1; }
+#load.poster .still::after { background: linear-gradient(to left, rgba(7, 10, 20, 0.72), rgba(7, 10, 20, 0.46) 24%, rgba(7, 10, 20, 0) 44%), linear-gradient(to top, rgba(5, 8, 16, 0.7), rgba(5, 8, 16, 0) 32%); }
+.poster main { position: absolute; inset: 0; min-height: 560px; transition: opacity 1s ease, filter 1.4s ease; }
+.poster [hidden] { display: none !important; }
+.poster a { color: inherit; text-decoration: none; }
+.poster p { margin: 0; }
+.poster .words { position: absolute; top: 11vh; right: var(--edge); height: 60vh; writing-mode: vertical-rl; }
+.poster h1, .poster .big { margin: 0; font-size: var(--big); font-weight: 800; line-height: 1; letter-spacing: 0.12em; }
+:root[data-joya='zh'] .poster h1 { font-weight: 900; }
+.poster .facts { margin-right: 44px; }
+.poster .words p { letter-spacing: 0.14em; }
+.poster .words p + p { margin-right: 1.3em; }
+.poster .words span { display: block; }
+.poster .base { position: absolute; left: var(--edge); right: var(--edge); bottom: 6vh; display: flex; flex-direction: column; gap: 34px; }
+.poster .acts { display: flex; align-items: center; gap: clamp(26px, 3.4vw, 56px); opacity: 0; transition: opacity 1.2s ease; }
+.poster.on .acts { opacity: 1; }
+#load.poster .acts button { font: inherit; color: inherit; text-shadow: inherit; background: none; border: 0; margin: 0; padding: 4px 0; min-height: 60px; cursor: pointer; display: flex; align-items: center; gap: 17px; opacity: 1; transform: none; pointer-events: auto; text-align: left; -webkit-tap-highlight-color: transparent; }
+#load.poster .seal, .poster .slipseal { flex: none; display: grid; place-items: center; writing-mode: vertical-rl; font: 800 18px/1.06 var(--jp); letter-spacing: 0; text-shadow: none; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+#load.poster .seal { width: 54px; height: 54px; background: #c8402a; color: #fbefe6; border-radius: 3px; box-shadow: 0 0 34px rgba(200, 64, 42, 0.5); }
+#load.poster .slipseal { width: 31px; height: 60px; font-size: 16px; letter-spacing: 0.1em; background: #ece3d2; color: #2a2022; box-shadow: 0 8px 26px rgba(4, 6, 14, 0.5); }
+#load.poster button:hover .seal { transform: rotate(-5deg) scale(1.05); }
+#load.poster button:hover .slipseal { transform: rotate(3deg) translateY(-2px); }
+#load.poster .acts .lbl { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; line-height: 1.1; white-space: nowrap; }
+#load.poster .acts .lbl b { font: 600 clamp(18px, 2.1vh, 25px)/1.1 var(--own); letter-spacing: 0.22em; }
+#load.poster .acts .lbl i { font: 600 clamp(14px, 1.55vh, 18px)/1.1 var(--own); letter-spacing: 0.12em; text-transform: none; color: rgba(243, 237, 226, 0.78); }
+.poster .ends { display: flex; white-space: nowrap; align-items: baseline; gap: 34px; font-size: 14px; line-height: 1.4; letter-spacing: 0.08em; }
+.poster .ends p:first-child, .poster nav { display: flex; gap: 26px; align-items: baseline; }
+.poster .ends a { padding-bottom: 3px; transition: color 0.4s; }
+.poster .ends p:first-child a { border-bottom: 1px solid #c8402a; }
+.poster .small { font-size: 13px; color: rgba(243, 237, 226, 0.62); }
+.poster nav { margin-left: auto; color: rgba(243, 237, 226, 0.84); }
+.poster nav a[lang='ja'] { font-family: var(--jp); }
+.poster nav a[lang='zh-Hans'] { font-family: var(--sc); }
+.poster nav a[lang='en'] { font: italic 500 17px/1 var(--en); letter-spacing: 0.01em; }
+.poster a:hover, .poster a:focus-visible { color: #fff; }
+
+/* English runs across, in the quiet of the wood above the bell; the Japanese title stays as the picture's own */
+:root[data-joya='en'] .poster .still::after { background: linear-gradient(to right, rgba(7, 10, 20, 0.66), rgba(7, 10, 20, 0.36) 30%, rgba(7, 10, 20, 0) 46%), linear-gradient(to left, rgba(7, 10, 20, 0.5), rgba(7, 10, 20, 0) 24%), linear-gradient(to top, rgba(5, 8, 16, 0.7), rgba(5, 8, 16, 0) 32%); }
+:root[data-joya='en'] .poster .big { position: absolute; top: 11vh; right: var(--edge); writing-mode: vertical-rl; font-family: var(--jp); }
+:root[data-joya='en'] .poster .words { writing-mode: horizontal-tb; left: var(--edge); right: auto; top: 10.4vh; width: 22em; height: auto; font: 500 clamp(18px, 2.1vh, 27px)/1.36 var(--en); }
+:root[data-joya='en'] .poster h1 { font: 500 clamp(34px, 2.9vw, 50px)/1.04 var(--en); letter-spacing: -0.012em; margin-bottom: 0.5em; text-wrap: balance; }
+:root[data-joya='en'] .poster .facts { margin: 0; }
+:root[data-joya='en'] .poster .words p { letter-spacing: 0; margin: 0; text-wrap: pretty; }
+:root[data-joya='en'] .poster.noted .got { font-size: inherit; text-wrap: balance; }
+:root[data-joya='en'] .poster .words p + p { margin-top: 0.6em; }
+:root[data-joya='en'] .poster .words span { display: inline; }
+:root[data-joya='en'] #load.poster .acts .lbl b { font-size: 24px; font-weight: 500; letter-spacing: 0; }
+:root[data-joya='en'] #load.poster .acts .lbl i { font: italic 500 17px/1.1 var(--en); letter-spacing: 0; }
+:root[data-joya='en'] .poster .ends { font-size: 17px; font-weight: 500; letter-spacing: 0; }
+:root[data-joya='en'] .poster .small { font-size: 16px; }
+:root[data-joya='en'] .poster nav a { font-size: 14px; font-weight: 600; letter-spacing: 0.08em; }
+
+/* somebody has written to you: the name takes the place of the title */
+.poster.noted h1 { font-size: min(var(--big), calc(60vh / var(--n, 4))); }
+.poster.noted .got { margin-right: 44px; font-size: 19px; letter-spacing: 0.18em; }
+.poster.noted .ends p { visibility: hidden; }
+
+.poster.writing main { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 0.6s ease, visibility 0s 0.6s; }
+.poster.leaving { transition: opacity 2.4s ease 0.7s; opacity: 0; pointer-events: none; }
+.poster.leaving main { opacity: 0; filter: blur(10px); }
+.poster.leaving .petal { opacity: 0 !important; }
+
+@media (max-width: 900px) and (orientation: portrait) {
+  #load.poster { --edge: 20px; --big: min(8vh, 17vw); font-size: max(15px, 2.2vw); line-height: 1.9; }
+  #load.poster .still::after, :root[data-joya='en'] #load.poster .still::after { background: linear-gradient(to bottom, rgba(7, 10, 20, 0.7), rgba(7, 10, 20, 0.46) 38%, rgba(7, 10, 20, 0) 52%), linear-gradient(to top, rgba(5, 8, 16, 0.84), rgba(5, 8, 16, 0) 36%); }
+  .poster .words { top: max(4.8vh, env(safe-area-inset-top)); height: 40vh; min-height: 316px; }
+  .poster .facts, .poster.noted .got { margin-right: 24px; }
+  .poster .words p { letter-spacing: 0.08em; }
+  .poster .words p + p { margin-right: 1.1em; }
+  .poster .base { left: 10px; right: 10px; bottom: calc(22px + env(safe-area-inset-bottom)); gap: 30px; }
+  .poster .acts { justify-content: center; gap: 26px; }
+  #load.poster .acts button { gap: 12px; }
+  #load.poster .seal { width: 50px; height: 50px; font-size: 17px; }
+  #load.poster .slipseal { width: 29px; height: 54px; font-size: 15px; }
+  #load.poster .acts .lbl b { font-size: 17px; letter-spacing: 0.12em; }
+  #load.poster .acts .lbl i { font-size: 13px; letter-spacing: 0.06em; }
+  .poster .ends { flex-direction: column; align-items: center; gap: 13px; }
+  .poster nav { order: -1; margin: 0; flex-direction: column; align-items: center; gap: 9px; }
+  .poster .small { font-size: 11.5px; letter-spacing: 0.04em; }
+  :root[data-joya='en'] .poster .big { top: max(4.8vh, env(safe-area-inset-top)); }
+  :root[data-joya='en'] .poster .words { top: max(4.4vh, env(safe-area-inset-top)); right: calc(20px + var(--big) + 20px); left: 20px; width: auto; max-width: 25em; font-size: max(17px, 2.5vw); line-height: 1.3; }
+  :root[data-joya='en'] .poster h1 { font-size: 31px; }
+  :root[data-joya='en'] #load.poster .acts .lbl b { font-size: 21px; }
+  :root[data-joya='en'] #load.poster .acts .lbl i { font-size: 15.5px; }
+  :root[data-joya='en'] .poster .ends { font-size: 16px; }
+  :root[data-joya='en'] .poster .ends p:first-child { gap: 22px; }
+  :root[data-joya='en'] .poster .small { font-size: 14px; letter-spacing: 0; }
+}
+/* a short window: a phone with its bars and an app's own around it */
+@media (max-width: 900px) and (max-height: 690px) and (orientation: portrait) {
+  #load.poster .still::after, :root[data-joya='en'] #load.poster .still::after { background: linear-gradient(to bottom, rgba(7, 10, 20, 0.74), rgba(7, 10, 20, 0.5) 50%, rgba(7, 10, 20, 0.2) 60%), linear-gradient(to top, rgba(5, 8, 16, 0.9), rgba(5, 8, 16, 0.6) 34%, rgba(5, 8, 16, 0) 56%); }
+  #load.poster { font-size: 14px; line-height: 1.8; }
+  .poster .words { top: 20px; min-height: 0; height: 290px; }
+  .poster .words p { letter-spacing: 0.05em; }
+  .poster .words p + p { margin-right: 0.8em; }
+  .poster .facts { margin-right: 18px; }
+  .poster .base { gap: 18px; bottom: 14px; }
+  .poster .ends { gap: 9px; } .poster nav { gap: 6px; }
+  :root[data-joya='en'] .poster .big { top: 20px; }
+  :root[data-joya='en'] .poster .words { top: 18px; font-size: 15.5px; line-height: 1.24; }
+  :root[data-joya='en'] .poster h1 { font-size: 27px; }
+}
+@media (max-width: 350px) and (orientation: portrait) {
+  #load.poster { --edge: 14px; --big: 46px; font-size: 13.5px; }
+  .poster .facts { margin-right: 12px; }
+  .poster .acts { gap: 16px; }
+  :root[data-joya='en'] .poster .words { left: 14px; right: 70px; font-size: 15px; line-height: 1.2; }
+  :root[data-joya='en'] .poster h1 { font-size: 24px; margin-bottom: 0.3em; }
+  :root[data-joya='en'] .poster .words p + p { margin-top: 0.4em; }
+  :root[data-joya='en'] #load.poster .acts .lbl b { font-size: 18px; } :root[data-joya='en'] #load.poster .acts .lbl i { font-size: 14px; }
+  :root[data-joya='en'] .poster .small { font-size: 12.5px; }
+}
+/* a phone on its side */
+@media (max-height: 480px) and (orientation: landscape) {
+  #load.poster { --edge: max(28px, env(safe-area-inset-right)); --big: 50px; font-size: 13.5px; line-height: 1.7; }
+  #load.poster .still::after, :root[data-joya='en'] #load.poster .still::after { background: linear-gradient(to left, rgba(7, 10, 20, 0.7), rgba(7, 10, 20, 0.4) 40%, rgba(7, 10, 20, 0) 62%), linear-gradient(to top, rgba(5, 8, 16, 0.84), rgba(5, 8, 16, 0) 50%); }
+  .poster main { min-height: 0; }
+  .poster .words { top: 18px; height: 262px; }
+  .poster .words p { letter-spacing: 0.06em; } .poster .words p + p { margin-right: 0.9em; }
+  .poster .facts { margin-right: 22px; }
+  .poster .base { bottom: 14px; gap: 12px; }
+  .poster .ends { gap: 18px; font-size: 12px; } .poster .ends p:first-child { gap: 16px; } .poster nav { position: absolute; right: 0; bottom: 0; flex-direction: column; align-items: flex-end; gap: 9px; } .poster .small { font-size: 11px; }
+  .poster .acts { gap: 26px; }
+  :root[data-joya='en'] .poster .big { top: 18px; }
+  :root[data-joya='en'] .poster .words { top: 14px; left: max(28px, env(safe-area-inset-left)); width: 56vw; font-size: 16px; line-height: 1.24; }
+  :root[data-joya='en'] .poster h1 { font-size: 26px; margin-bottom: 0.3em; }
+  :root[data-joya='en'] .poster .ends { font-size: 14px; } :root[data-joya='en'] .poster .small { font-size: 13px; } :root[data-joya='en'] .poster nav a { font-size: 12px; }
+}

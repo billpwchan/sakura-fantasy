@@ -17,10 +17,22 @@
 .film-soon i { font: italic 16px var(--en); color: var(--paper-dim); }
 .film-end { position: fixed; left: 0; right: 0; bottom: calc(13vh + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 44px; opacity: 0; transition: opacity 1.8s ease; text-shadow: var(--shadow); }
 .film-end::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(760px, 150vw); height: 34vh; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(22, 14, 16, 0.5), rgba(22, 14, 16, 0.26) 55%, rgba(22, 14, 16, 0)); }
+/* after the first sunrise: the water is bright, and the first of the ways out is to write to somebody */
+.film-end.bye { align-items: center; gap: clamp(30px, 4vw, 64px); }
+.film-end.bye::before { left: 0; top: auto; bottom: calc(-13vh - env(safe-area-inset-bottom)); width: 100%; height: 46vh; transform: none; background: linear-gradient(to top, rgba(12, 17, 28, 0.74), rgba(12, 17, 28, 0.46) 48%, rgba(12, 17, 28, 0)); }
+.film-end.bye i { color: rgba(243, 237, 226, 0.84); }
+.film-end .pen { flex-direction: row; align-items: center; gap: 15px; text-align: left; }
+.film-end .pen .slipseal { width: 31px; height: 60px; display: grid; place-items: center; writing-mode: vertical-rl; background: #ece3d2; color: #2a2022; font: 800 16px/1 'Shippori Mincho B1', serif; letter-spacing: 0.1em; text-shadow: none; box-shadow: 0 8px 26px rgba(4, 6, 14, 0.4); transition: transform 0.6s var(--ease-out); }
+.film-end .pen:hover .slipseal { transform: rotate(3deg) translateY(-2px); }
+.film-end .pen .lbl { display: flex; flex-direction: column; gap: 7px; }
 .film-end.in { opacity: 1; }
 .film-end > * { display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--paper); text-decoration: none; cursor: pointer; }
 .film-end b { font: 600 17px 'Shippori Mincho B1', serif; letter-spacing: 0.26em; margin-right: -0.26em; }
 .film-end i { font: italic 16px var(--en); color: var(--paper-dim); }
 #load .src a b { color: var(--paper); font: 600 14px 'Shippori Mincho B1', serif; letter-spacing: 0.12em; }
-@media (max-width: 560px) { .film-end { gap: 26px; } .film-end > button b, .film-end > a:not(.eve) b { font-size: 15px; letter-spacing: 0.16em; margin-right: -0.16em; } .film-end > button i, .film-end > a:not(.eve) i { font-size: 14px; } }
-.film-end a.eve::before { content: ''; position: absolute; z-index: -1; inset: -70px -60px -60px -90px; background: radial-gradient(closest-side, rgba(22, 14, 16, 0.46), rgba(22, 14, 16, 0.24) 55%, rgba(22, 14, 16, 0)); }
+@media (max-width: 560px) { .film-end.bye { flex-wrap: wrap; gap: 26px 34px; bottom: calc(9vh + env(safe-area-inset-bottom)); } .film-end.bye::before { bottom: calc(-9vh - env(safe-area-inset-bottom)); } .film-end.bye .pen { flex-basis: 100%; justify-content: center; } .film-end.bye .pen b { font-size: 18px; }
+ .film-end { gap: 26px; } .film-end > button b, .film-end > a b { font-size: 15px; letter-spacing: 0.16em; margin-right: -0.16em; } .film-end > button i, .film-end > a i { font-size: 14px; } }
+.film-end div.eve::before { content: ''; position: absolute; z-index: -1; inset: -70px -60px -60px -90px; background: radial-gradient(closest-side, rgba(22, 14, 16, 0.46), rgba(22, 14, 16, 0.24) 55%, rgba(22, 14, 16, 0)); }
+/* Chinese has no italic: it stands upright in its own type */
+:root[data-joya='zh'] :is(.vigil .en, .film-end i, .film-held i, .film-soon i, .titlecard.bell .small .b) { font-family: 'Noto Serif SC Cut', 'Songti SC', 'Noto Serif CJK SC', serif; font-style: normal; }
+:root[data-joya='zh'] .vigil .en .verse { font-style: normal; font-size: clamp(14px, 1.9vh, 18px); line-height: 1.7; }

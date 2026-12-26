@@ -183,8 +183,9 @@ URL にパラメータを付けると、オープニングを飛ばして好き�
 たとえば：[秋の夕暮れの太鼓橋](https://sakura.billpwchan.art/?z=-660&s=2&h=17.2)、[冬の夜の里](https://sakura.billpwchan.art/?z=-860&s=3&h=21)。
 
 **除夜の鐘。** 大晦日の夜十時半から（見る人の時計で）、舟は里の鐘楼の前に着く。鐘は百八つ、最後の一打は年が明けてから。
-そのあと初日の出を迎える。[ほかの日に聞くならこちら](https://sakura.billpwchan.art/?joya)。終わりの三打から聞くなら
-[`?joya=106`](https://sakura.billpwchan.art/?joya=106)。
+そのあと初日の出を迎える。この夜には[専用のページ](https://sakura.billpwchan.art/joya/)があり、ひとりの人に一筆添えて送れる。
+受け取った人には、鐘のあいだにその一筆がひらく。ほかの日は最後の三打が鳴る。書いた言葉はリンクの中だけにあり、サーバーには送られない。
+百八つすべてをほかの日に聞くなら [`?joya`](https://sakura.billpwchan.art/?joya)。
 
 <table>
 <tr>
