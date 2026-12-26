@@ -22,3 +22,5 @@
 .film-end b { font: 600 17px 'Shippori Mincho B1', serif; letter-spacing: 0.26em; margin-right: -0.26em; }
 .film-end i { font: italic 16px var(--en); color: var(--paper-dim); }
 #load .src a b { color: var(--paper); font: 600 14px 'Shippori Mincho B1', serif; letter-spacing: 0.12em; }
+@media (max-width: 560px) { .film-end { gap: 26px; } .film-end > button b, .film-end > a:not(.eve) b { font-size: 15px; letter-spacing: 0.16em; margin-right: -0.16em; } .film-end > button i, .film-end > a:not(.eve) i { font-size: 14px; } }
+.film-end a.eve::before { content: ''; position: absolute; z-index: -1; inset: -70px -60px -60px -90px; background: radial-gradient(closest-side, rgba(22, 14, 16, 0.46), rgba(22, 14, 16, 0.24) 55%, rgba(22, 14, 16, 0)); }

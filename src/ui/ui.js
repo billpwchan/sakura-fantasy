@@ -6,7 +6,7 @@ import './ui.css';
 import { PLACES } from '../world/layout.js';
 import { HAIKU, POETS, SEASON_CARDS } from '../journey/haiku.js';
 import { PILLOW } from '../journey/mikuji.js';
-import { STROKES, kanji } from '../journey/joya.js';
+import { STROKES, kanji, eve } from '../journey/joya.js';
 
 const $ = (tag, cls, html) => {
   const e = document.createElement(tag);
@@ -118,13 +118,14 @@ export class UI {
       this.go.querySelector('b').textContent = 'まもなく';
       this.go.querySelector('i').textContent = 'In a moment';
     };
-    const key = (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); start(); } };
+    const key = (e) => { if ((e.code === 'Enter' || e.code === 'Space') && !e.target.closest?.('a')) { e.preventDefault(); start(); } };
     this.go.addEventListener('click', start);
     addEventListener('keydown', key);
     setTimeout(() => this.go.classList.add('on'), 900);
     stage.appendChild(foot);
     L.appendChild(stage);
     L.appendChild($('div', 'src', `<a href="${REPO}" target="_blank" rel="noopener"><span class="star">☆</span>Open source on GitHub</a><a href="${WORLDS}" target="_blank" rel="noopener">Other worlds</a>`));
+    if (!this.joya) L.append(...this.eve());
     for (let i = 0; i < 14; i++) {
       const p = $('div', 'petal');
       p.style.left = `${10 + Math.random() * 100}vw`;
@@ -135,6 +136,15 @@ export class UI {
     }
     this.loader = L;
     this.shown = 0;
+  }
+
+  // in the last days of the year, when the bell will ring and a place in the calendar for it
+  eve() {
+    const href = eve();
+    if (!href) return [];
+    const a = $('a', 'eve', '<span><i>New Year’s Eve, 23:06 by your clock</i><i>108 strokes of the temple bell</i><u>Add to calendar</u></span><b>除夜の鐘</b>');
+    a.href = href;
+    return [a];
   }
 
   // an ensō as one loaded brush: a heavy press at the start, bristles that run dry and split toward the tail
@@ -417,7 +427,7 @@ export class UI {
     if (nth === null) return;
     const c = this.again = $('div', 'spring');
     c.innerHTML = `<div class="big">${chars('また春', 0.2, 0.3)}</div><div class="verse mask">and it is spring again</div>
-      ${nth ? `<div class="nth mask">${kanji(nth)}番目の結び　<i>yours is slip no. ${nth} on the cords</i></div>` : ''}<div class="links"><a class="src mask desk" href="${DESK}" target="_blank" rel="noopener" style="animation-delay:4.8s">Keep it on your desktop</a>${LINKS}</div>`;
+      ${nth ? `<div class="nth mask">${kanji(nth)}番目の結び　<i>yours is slip no. ${nth} on the cords</i></div>` : ''}<div class="links"><a class="src mask desk" href="${DESK}" target="_blank" rel="noopener" style="animation-delay:4.8s">Keep it on your desktop</a>${eve() ? `<a class="src mask" href="${eve()}">New Year’s Eve, 23:06: the bell</a>` : ''}${LINKS}</div>`;
     this.root.appendChild(c);
     requestAnimationFrame(() => c.classList.add('in'));
     setTimeout(() => { c.classList.add('out'); setTimeout(() => c.remove(), 2400); }, 19000);
@@ -644,6 +654,19 @@ export class UI {
     g.fillStyle = 'rgba(243, 237, 226, 0.86)';
     g.fillText(SITE, x - 14 * k, y + s / 2 + 1 * k);
     return c;
+  }
+
+  // at the end of a film: the river itself for a friend, from its beginning
+  friend(query = '') {
+    const b = $('button', '', '<b>友へ</b><i>Send it to a friend</i>'), url = `${location.origin}${location.pathname}?${query}ref=friend`;
+    b.addEventListener('click', async () => {
+      try {
+        if (navigator.share) { await navigator.share({ title: document.title, url }); return; }
+        await navigator.clipboard.writeText(url);
+        b.querySelector('i').textContent = 'The link is copied';
+      } catch (e) { if (e.name !== 'AbortError') b.querySelector('i').textContent = url.replace('https://', ''); }
+    });
+    return b;
   }
 
   // a link to this very view: the share sheet on a phone, the clipboard elsewhere

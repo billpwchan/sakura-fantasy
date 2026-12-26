@@ -109,6 +109,7 @@ export function vigil(ask, alone) {
     const e = document.createElement('div');
     e.className = 'film-end';
     e.innerHTML = '<a href="?joya=106"><b>もう一度</b><i>Once more</i></a><a href="?film"><b>四季の川へ</b><i>Sail the four seasons</i></a>';
+    e.append(ui.friend('joya=106&'));
     ui.root.append(e);
     requestAnimationFrame(() => e.classList.add('in'));
   }

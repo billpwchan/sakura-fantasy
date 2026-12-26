@@ -108,6 +108,14 @@ button:focus-visible { outline: 1px solid var(--paper-dim); outline-offset: 4px;
 #load .src .star, .chapter .src .star { font-style: normal; letter-spacing: 0; margin-right: 0.7em; color: var(--shu); }
 #load.reveal .src { animation: none; opacity: 0; transition: opacity 0.6s; }
 @keyframes srcIn { to { opacity: 1; } }
+/* the last days of the year: when the bell will ring */
+a.eve { position: fixed; top: max(26px, env(safe-area-inset-top)); right: max(28px, env(safe-area-inset-right)); display: flex; flex-direction: row; align-items: flex-start; gap: 16px; min-height: 0; color: var(--paper); text-decoration: none; text-shadow: var(--shadow); }
+a.eve b { writing-mode: vertical-rl; font: 600 17px/1 var(--jp); letter-spacing: 0.3em; margin: 0 0 -0.3em; }
+a.eve span { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding-top: 1px; text-align: right; }
+a.eve i { font: italic 500 15px/1.2 var(--en); color: var(--paper); opacity: 0.86; }
+a.eve u { margin-top: 5px; font: italic 400 12px/1.4 var(--en); letter-spacing: 0.3em; margin-right: -0.3em; text-transform: uppercase; text-decoration: none; color: var(--paper); border-bottom: 1px solid var(--shu); }
+#load a.eve { opacity: 0; animation: srcIn 2s ease 2.2s forwards; }
+#load.reveal a.eve { animation: none; opacity: 0; transition: opacity 0.6s; }
 
 /* ------------------------------------------------------------ title */
 .titlecard { position: fixed; inset: 0; display: flex; justify-content: center; align-items: flex-start; padding-top: 11vh; pointer-events: none !important; }
@@ -461,7 +469,7 @@ button:focus-visible { outline: 1px solid var(--paper-dim); outline-offset: 4px;
 }
 
 /* as a live wallpaper: the picture alone */
-.wallpaper #ui, .wallpaper #load .stage, .wallpaper #load .src, .wallpaper #load .petal { display: none !important; }
+.wallpaper #ui, .wallpaper #load .stage, .wallpaper #load .src, .wallpaper .eve, .wallpaper #load .petal { display: none !important; }
 .wallpaper { cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {

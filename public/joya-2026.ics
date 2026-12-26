@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Sakura Fantasy//Joya//EN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:joya-2026@sakura.billpwchan.art
+DTSTAMP:20261226T000000Z
+DTSTART:20261231T230600
+DTEND:20270101T000100
+SUMMARY:除夜の鐘 · The bell of New Year's Eve
+DESCRIPTION:108 strokes\, one every half minute\; the last falls just after
+  midnight. https://sakura.billpwchan.art/?ref=cal
+URL:https://sakura.billpwchan.art/?ref=cal
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:除夜の鐘
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

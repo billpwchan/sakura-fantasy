@@ -136,6 +136,7 @@ export function film(cut, alone = true) {
       play(a.v);
       ui.cut(() => show(a));
     });
+    e.append(ui.friend(), ...ui.eve());
     ui.root.append(e);
     requestAnimationFrame(() => e.classList.add('in'));
   }

@@ -14,6 +14,12 @@ export function lastStroke(now = Date.now()) {
   return now > midnight - 1.5 * HOUR && now < midnight + HOUR ? midnight + EVERY * 500 : null;
 }
 
+// the days before, when a visitor can still be told of it: the calendar file of that year, or null. Its hour carries no
+// time zone, so it falls at 23:06 wherever the visitor is
+export function eve(now = new Date()) {
+  return now.getFullYear() === 2026 && now.getMonth() === 11 && now.getDate() >= 20 && !lastStroke(now.getTime()) ? './joya-2026.ics' : null;
+}
+
 const ease = (t) => t * t * (3 - 2 * t);
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
 
