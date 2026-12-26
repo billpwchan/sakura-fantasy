@@ -201,7 +201,7 @@
   var end = function () {
     if (sent++) return;
     var bad = performance.getEntriesByName('failed')[0];
-    send('end', '&ready=' + at('ready') + '&in=' + at('in') + '&live=' + at('live') + '&ms=' + Math.round(window.__ms || 0) + '&fps=' + fps + '&left=' + Math.round(performance.now() / 1000) + '&gpu=' + gpu() + '&via=' + (window.__line || '') + '&net=' + net() + short() + '&err=' + encodeURIComponent(bad ? String(bad.detail).slice(0, 140) : err));
+    send('end', '&ready=' + at('ready') + '&in=' + at('in') + '&live=' + at('live') + '&ms=' + Math.round(window.__ms || 0) + '&fps=' + fps + '&down=' + at('down') + '&built=' + at('built') + '&left=' + Math.round(performance.now() / 1000) + '&gpu=' + gpu() + '&via=' + (window.__line || '') + '&net=' + net() + short() + '&err=' + encodeURIComponent(bad ? String(bad.detail).slice(0, 140) : err));
   };
   addEventListener('visibilitychange', function () { if (document.hidden) end(); });
   addEventListener('pagehide', end);

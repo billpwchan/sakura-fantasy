@@ -7,7 +7,8 @@ const CAPPED = 36; // up to here it may be a display held at 30 fps, which nothi
 const SLOW = 30; // a median frame longer than this is a machine in trouble, not one a small step will settle
 
 export class Rescue {
-  // lighten(): one-off savings beyond the scale, for a machine still in trouble at the lowest one
+  // lighten(): leaves one more thing out of the scene, for a machine still in trouble at the lowest scale, and says
+  // whether there is more to leave out
   constructor(gov, lighten = null) {
     this.gov = gov;
     this.lighten = lighten;
@@ -39,16 +40,16 @@ export class Rescue {
     if (from <= g.minScale + 0.005) {
       if (++this.floor < 2) return false;
       this.floor = 0;
-      if (this.top.scale > from + 0.15 && mid > this.top.mid * 0.8) {
-        // far fewer pixels and hardly a faster frame: they were not what it was short of
+      // far fewer pixels and hardly a faster frame: they were not what it was short of
+      const flat = this.top.scale > from + 0.15 && mid > this.top.mid * 0.8;
+      if (!(flat && mid <= CAPPED) && this.save()) return false;
+      if (flat) {
         g.setScale(g.maxScale);
         this.hold = this.holdFor;
         this.holdFor *= 2;
         this.top = null;
-        if (mid > CAPPED) this.save();
         return true;
       }
-      if (mid > CAPPED) this.save();
     } else if (this.bad >= 2) {
       this.bad = 0;
       g.setScale(from * Math.max(0.5, Math.min(0.88, Math.sqrt(16 / mid))));
@@ -58,9 +59,9 @@ export class Rescue {
   }
 
   save() {
-    if (!this.lighten) return;
-    this.lighten();
-    this.lighten = null;
+    if (!this.lighten) return false;
+    if (!this.lighten()) this.lighten = null;
     this.rest(1000);
+    return true;
   }
 }

@@ -657,7 +657,9 @@ async function boot() {
   }
 
   window.__sf = { SHOTS, year, tides, mirror, reel, musubi, env, camera, pipe, scene, U, journey, director, boat, app, fx, ui, sound, terrainHeight, wall, THREE };
+  performance.mark('down');
   await warmShaders(pipe, scene, camera);
+  performance.mark('built');
   if (!first) ui.attach(app);
   if (direct) {
     ui.skip();
